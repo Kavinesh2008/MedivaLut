@@ -1,0 +1,74 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediVault</title>
+  <style>
+    :root { --bg:#081021; --panel:#11182d; --border:#213051; --accent:#4ee2c9; --text:#ecf3ff; --muted:#7b8baa; --radius:16px; }
+    *{box-sizing:border-box;} body{margin:0;font-family:Inter,system-ui,sans-serif;background:#050916;color:var(--text);} button,input{font:inherit;} .layout{display:flex;min-height:100vh;} .nav{width:220px;padding:24px;background:var(--panel);border-right:1px solid var(--border);} .nav h1{margin:0 0 18px;font-size:1.6rem;color:var(--accent);} .nav button{width:100%;margin-bottom:10px;padding:12px 14px;border:none;border-radius:14px;background:transparent;color:var(--muted);text-align:left;cursor:pointer;transition:0.2s;} .nav button.active, .nav button:hover{background:rgba(78,226,201,.12);color:var(--text);} .main{flex:1;padding:28px 32px;} .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px;} .row.header{grid-template-columns:minmax(0,1fr) auto;align-items:center;} .row.header button{width:auto;padding:10px 18px;justify-self:end;max-width:220px;} .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;} .card h2{margin:0;font-size:.95rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;} .stat{margin-top:14px;font-size:2rem;font-weight:700;color:var(--text);} .section{display:none;} .section.active{display:block;} .table{width:100%;border-collapse:collapse;margin-top:14px;} th,td{padding:12px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);} th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;} td{color:var(--text);font-size:.95rem;} .form{display:grid;gap:12px;margin-top:14px;} .input{background:#0c1324;border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);} .btn{border:none;border-radius:999px;padding:12px 18px;cursor:pointer;transition:.2s;} .btn.primary{background:var(--accent);color:#04101a;} .btn.secondary{background:rgba(255,255,255,.05);color:var(--text);} .btn:hover{transform:translateY(-1px);} .small{color:var(--muted);font-size:.95rem;} .hidden{display:none;} .pill{display:inline-flex;padding:6px 12px;border-radius:999px;font-size:.8rem;background:rgba(78,226,201,.12);color:var(--accent);}
+    @media(max-width:900px){.layout{flex-direction:column}.nav{width:100%;position:sticky;top:0}.row{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="nav">
+      <h1>MediVault</h1>
+      <button class="active" data-page="dashboard">Dashboard</button>
+      <button data-page="inventory">Medicines</button>
+      <button data-page="purchases">Purchases</button>
+      <button data-page="suppliers">Suppliers</button>
+    </aside>
+    <main class="main">
+      <div class="section active" id="dashboard">
+        <div class="row">
+          <div class="card"><h2>Total medicines</h2><div class="stat" id="statMedicines">0</div></div>
+          <div class="card"><h2>Low stock</h2><div class="stat" id="statLowStock">0</div></div>
+          <div class="card"><h2>Expiring soon</h2><div class="stat" id="statExpiring">0</div></div>
+          <div class="card"><h2>Purchases</h2><div class="stat" id="statPurchases">0</div></div>
+        </div>
+        <div class="row">
+          <div class="card"><h2>Recent purchases</h2><div id="dashPurchases" class="small">No purchases yet.</div></div>
+          <div class="card"><h2>Alerts</h2><div id="dashAlerts" class="small">No alerts yet.</div></div>
+        </div>
+      </div>
+
+      <div class="section" id="inventory">
+        <div class="row header"><div><h2>Medicine stock</h2><p class="small">Add and review your medicines.</p></div><button class="btn primary" onclick="toggle('medicineForm')">New medicine</button></div>
+        <div id="medicineForm" class="card hidden"><div class="form"><input id="mName" class="input" placeholder="Name"><input id="mQuantity" class="input" type="number" placeholder="Quantity"><input id="mExpiry" class="input" type="date"><input id="mSupplier" class="input" placeholder="Supplier"><input id="mLocation" class="input" placeholder="Location"><div style="display:flex;gap:12px;justify-content:flex-end"><button class="btn secondary" onclick="toggle('medicineForm')">Cancel</button><button class="btn primary" onclick="saveMedicine()">Save</button></div></div></div>
+        <div class="card table-wrapper"><table class="table"><thead><tr><th>Name</th><th>Qty</th><th>Expiry</th><th>Supplier</th></tr></thead><tbody id="medicineTable"><tr><td colspan="4" class="small">Loading…</td></tr></tbody></table></div>
+      </div>
+
+      <div class="section" id="purchases">
+        <div class="row header"><div><h2>Purchases</h2><p class="small">Track procurement records.</p></div><button class="btn primary" onclick="toggle('purchaseForm')">New purchase</button></div>
+        <div id="purchaseForm" class="card hidden"><div class="form"><input id="pMedicine" class="input" placeholder="Medicine"><input id="pSupplier" class="input" placeholder="Supplier"><input id="pQuantity" class="input" type="number" placeholder="Quantity"><input id="pCost" class="input" type="number" step="0.01" placeholder="Cost per unit"><input id="pDate" class="input" type="date"><div style="display:flex;gap:12px;justify-content:flex-end"><button class="btn secondary" onclick="toggle('purchaseForm')">Cancel</button><button class="btn primary" onclick="savePurchase()">Save</button></div></div></div>
+        <div class="card table-wrapper"><table class="table"><thead><tr><th>Date</th><th>Medicine</th><th>Supplier</th><th>Total</th></tr></thead><tbody id="purchaseTable"><tr><td colspan="4" class="small">Loading…</td></tr></tbody></table></div>
+      </div>
+
+      <div class="section" id="suppliers">
+        <div class="row header"><div><h2>Suppliers</h2><p class="small">Add your vendors.</p></div><button class="btn primary" onclick="toggle('supplierForm')">New supplier</button></div>
+        <div id="supplierForm" class="card hidden"><div class="form"><input id="sName" class="input" placeholder="Name"><input id="sContact" class="input" placeholder="Contact"><input id="sEmail" class="input" type="email" placeholder="Email"><div style="display:flex;gap:12px;justify-content:flex-end"><button class="btn secondary" onclick="toggle('supplierForm')">Cancel</button><button class="btn primary" onclick="saveSupplier()">Save</button></div></div></div>
+        <div class="card table-wrapper"><table class="table"><thead><tr><th>Name</th><th>Contact</th><th>Email</th></tr></thead><tbody id="supplierTable"><tr><td colspan="3" class="small">Loading…</td></tr></tbody></table></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API = '';
+    const pages = document.querySelectorAll('.nav button');
+    pages.forEach(btn => btn.addEventListener('click', () => setPage(btn.dataset.page)));
+    function setPage(page) {
+      document.querySelectorAll('.section').forEach(el => el.classList.toggle('active', el.id === page));
+      pages.forEach(btn => btn.classList.toggle('active', btn.dataset.page === page));
+    }
+    function toggle(id){document.getElementById(id).classList.toggle('hidden');}
+    async function fetchJson(path){try{const r=await fetch(API+path,{headers:{'Content-Type':'application/json'}});return r.ok?await r.json():[];}catch{return[];}}
+    async function refresh(){const [medicines,suppliers,purchases]=await Promise.all([fetchJson('/api/medicines'),fetchJson('/api/suppliers'),fetchJson('/api/purchase-history')]);document.getElementById('statMedicines').textContent=medicines.length;document.getElementById('statLowStock').textContent=medicines.filter(m=>Number(m.quantity)<10).length;document.getElementById('statExpiring').textContent=medicines.filter(m=>{const d=new Date(m.expiry||m.expiry_date);return d!='Invalid Date'&&Math.ceil((d-new Date())/86400000)<=30;}).length;document.getElementById('statPurchases').textContent=purchases.length;document.getElementById('medicineTable').innerHTML=medicines.map(m=>`<tr><td>${m.name||'-'}</td><td>${m.quantity||0}</td><td>${m.expiry||m.expiry_date||'-'}</td><td>${m.supplier||'-'}</td></tr>`).join('')||'<tr><td colspan="4" class="small">No medicines.</td></tr>';document.getElementById('purchaseTable').innerHTML=purchases.map(p=>`<tr><td>${p.date||'-'}</td><td>${p.medicine_name||'-'}</td><td>${p.supplier||'-'}</td><td>${p.total_cost?`$${Number(p.total_cost).toFixed(2)}`:'$0.00'}</td></tr>`).join('')||'<tr><td colspan="4" class="small">No purchases.</td></tr>';document.getElementById('supplierTable').innerHTML=suppliers.map(s=>`<tr><td>${s.name||'-'}</td><td>${s.contact||'-'}</td><td>${s.email||'-'}</td></tr>`).join('')||'<tr><td colspan="3" class="small">No suppliers.</td></tr>';document.getElementById('dashPurchases').innerHTML=purchases.slice(-3).reverse().map(p=>`<div class="pill">${p.medicine_name||'-'} $${Number(p.total_cost||0).toFixed(2)}</div>`).join('')||'<div class="small">No purchases yet.</div>';document.getElementById('dashAlerts').innerHTML=medicines.filter(m=>Number(m.quantity)<10||(()=>{const d=new Date(m.expiry||m.expiry_date);return d!='Invalid Date'&&Math.ceil((d-new Date())/86400000)<=30;})()).slice(0,3).map(m=>`<div class="pill">${m.name||'-'}</div>`).join('')||'<div class="small">No alerts.</div>';}    
+    async function saveMedicine(){const data={name:document.getElementById('mName').value.trim(),quantity:Number(document.getElementById('mQuantity').value)||0,expiry:document.getElementById('mExpiry').value,supplier:document.getElementById('mSupplier').value.trim(),location:document.getElementById('mLocation').value.trim()};if(!data.name)return alert('Enter medicine name');await fetch(API+'/api/medicines',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toggle('medicineForm');refresh();}
+    async function savePurchase(){const data={medicine_name:document.getElementById('pMedicine').value.trim(),supplier:document.getElementById('pSupplier').value.trim(),quantity:Number(document.getElementById('pQuantity').value)||0,cost_per_unit:Number(document.getElementById('pCost').value)||0,total_cost:(Number(document.getElementById('pQuantity').value)||0)*(Number(document.getElementById('pCost').value)||0),date:document.getElementById('pDate').value};if(!data.medicine_name)return alert('Enter medicine name');await fetch(API+'/api/purchase-history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toggle('purchaseForm');refresh();}
+    async function saveSupplier(){const data={name:document.getElementById('sName').value.trim(),contact:document.getElementById('sContact').value.trim(),email:document.getElementById('sEmail').value.trim()};if(!data.name)return alert('Enter supplier name');await fetch(API+'/api/suppliers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toggle('supplierForm');refresh();}
+    document.getElementById('pDate').value=new Date().toISOString().slice(0,10);
+    refresh();
+  </script>
+</body>
+</html>
