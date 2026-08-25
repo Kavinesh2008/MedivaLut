@@ -7,17 +7,39 @@
   <style>
     :root { --bg:#081021; --panel:#11182d; --border:#213051; --accent:#4ee2c9; --text:#ecf3ff; --muted:#7b8baa; --radius:16px; }
     *{box-sizing:border-box;} body{margin:0;font-family:Inter,system-ui,sans-serif;background:#050916;color:var(--text);} button,input{font:inherit;} .layout{display:flex;min-height:100vh;} .nav{width:220px;padding:24px;background:var(--panel);border-right:1px solid var(--border);} .nav h1{margin:0 0 18px;font-size:1.6rem;color:var(--accent);} .nav button{width:100%;margin-bottom:10px;padding:12px 14px;border:none;border-radius:14px;background:transparent;color:var(--muted);text-align:left;cursor:pointer;transition:0.2s;} .nav button.active, .nav button:hover{background:rgba(78,226,201,.12);color:var(--text);} .main{flex:1;padding:28px 32px;} .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px;} .row.header{grid-template-columns:minmax(0,1fr) auto;align-items:center;} .row.header button{width:auto;padding:10px 18px;justify-self:end;max-width:220px;} .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;} .card h2{margin:0;font-size:.95rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;} .stat{margin-top:14px;font-size:2rem;font-weight:700;color:var(--text);} .section{display:none;} .section.active{display:block;} .table{width:100%;border-collapse:collapse;margin-top:14px;} th,td{padding:12px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);} th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;} td{color:var(--text);font-size:.95rem;} .form{display:grid;gap:12px;margin-top:14px;} .input{background:#0c1324;border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);} .btn{border:none;border-radius:999px;padding:12px 18px;cursor:pointer;transition:.2s;} .btn.primary{background:var(--accent);color:#04101a;} .btn.secondary{background:rgba(255,255,255,.05);color:var(--text);} .btn:hover{transform:translateY(-1px);} .small{color:var(--muted);font-size:.95rem;} .hidden{display:none;} .pill{display:inline-flex;padding:6px 12px;border-radius:999px;font-size:.8rem;background:rgba(78,226,201,.12);color:var(--accent);}
-    @media(max-width:900px){.layout{flex-direction:column}.nav{width:100%;position:sticky;top:0}.row{grid-template-columns:1fr;}}
+    .auth-shell{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 15%,rgba(78,226,201,.16),transparent 32%),#050916;} .auth-card{width:min(100%,420px);display:grid;gap:10px;padding:34px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 24px 70px rgba(0,0,0,.3);} .auth-card h1{margin:0;font-size:2rem;} .auth-card .btn{margin-top:10px;} .eyebrow{margin:0;color:var(--accent);font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;} .form-label{margin-top:8px;color:var(--muted);font-size:.85rem;} .error{margin:4px 0;color:#ff8e8e;font-size:.9rem;} .signed-in{margin:-10px 0 22px;} .logout-form{margin-top:auto;} .logout-form .btn{width:100%;text-align:left;} 
+    @media(max-width:900px){.layout{flex-direction:column}.nav{width:100%;position:sticky;top:0}.row{grid-template-columns:1fr;}.logout-form{margin-top:8px;}}
   </style>
 </head>
 <body>
+  {% if not logged_in %}
+  <main class="auth-shell">
+    <form class="auth-card" method="post" action="{{ url_for('login') }}">
+      <p class="eyebrow">MediVault access</p>
+      <h1>Welcome back</h1>
+      <p class="small">Sign in to manage your medicine inventory.</p>
+      {% if login_error %}<p class="error">{{ login_error }}</p>{% endif %}
+      <label class="form-label" for="username">Username</label>
+      <input class="input" id="username" name="username" autocomplete="username" required>
+      <label class="form-label" for="password">Password</label>
+      <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn primary" type="submit">Log in</button>
+    </form>
+  </main>
+  {% else %}
   <div class="layout">
     <aside class="nav">
       <h1>MediVault</h1>
+      <p class="small signed-in">Signed in as {{ username }} ({{ role|capitalize }})</p>
       <button class="active" data-page="dashboard">Dashboard</button>
       <button data-page="inventory">Medicines</button>
+      {% if 'purchases' in modules %}
       <button data-page="purchases">Purchases</button>
+      {% endif %}
+      {% if 'suppliers' in modules %}
       <button data-page="suppliers">Suppliers</button>
+      {% endif %}
+      <form class="logout-form" method="post" action="{{ url_for('logout') }}"><button class="btn secondary" type="submit">Log out</button></form>
     </aside>
     <main class="main">
       <div class="section active" id="dashboard">
@@ -34,25 +56,33 @@
       </div>
 
       <div class="section" id="inventory">
-        <div class="row header"><div><h2>Medicine stock</h2><p class="small">Add and review your medicines.</p></div><button class="btn primary" onclick="toggle('medicineForm')">New medicine</button></div>
+        <div class="row header"><div><h2>Medicine stock</h2><p class="small">Add and review your medicines.</p></div>{% if role == 'admin' %}<button class="btn primary" onclick="toggle('medicineForm')">New medicine</button>{% endif %}</div>
+        {% if role == 'admin' %}
         <div id="medicineForm" class="card hidden"><div class="form"><input id="mName" class="input" placeholder="Name"><input id="mQuantity" class="input" type="number" placeholder="Quantity"><input id="mExpiry" class="input" type="date"><input id="mSupplier" class="input" placeholder="Supplier"><input id="mLocation" class="input" placeholder="Location"><div style="display:flex;gap:12px;justify-content:flex-end"><button class="btn secondary" onclick="toggle('medicineForm')">Cancel</button><button class="btn primary" onclick="saveMedicine()">Save</button></div></div></div>
+        {% endif %}
         <div class="card table-wrapper"><table class="table"><thead><tr><th>Name</th><th>Qty</th><th>Expiry</th><th>Supplier</th></tr></thead><tbody id="medicineTable"><tr><td colspan="4" class="small">Loading…</td></tr></tbody></table></div>
       </div>
 
+      {% if 'purchases' in modules %}
       <div class="section" id="purchases">
         <div class="row header"><div><h2>Purchases</h2><p class="small">Track procurement records.</p></div><button class="btn primary" onclick="toggle('purchaseForm')">New purchase</button></div>
         <div id="purchaseForm" class="card hidden"><div class="form"><input id="pMedicine" class="input" placeholder="Medicine"><input id="pSupplier" class="input" placeholder="Supplier"><input id="pQuantity" class="input" type="number" placeholder="Quantity"><input id="pCost" class="input" type="number" step="0.01" placeholder="Cost per unit"><input id="pDate" class="input" type="date"><div style="display:flex;gap:12px;justify-content:flex-end"><button class="btn secondary" onclick="toggle('purchaseForm')">Cancel</button><button class="btn primary" onclick="savePurchase()">Save</button></div></div></div>
         <div class="card table-wrapper"><table class="table"><thead><tr><th>Date</th><th>Medicine</th><th>Supplier</th><th>Total</th></tr></thead><tbody id="purchaseTable"><tr><td colspan="4" class="small">Loading…</td></tr></tbody></table></div>
       </div>
+      {% endif %}
 
+      {% if 'suppliers' in modules %}
       <div class="section" id="suppliers">
         <div class="row header"><div><h2>Suppliers</h2><p class="small">Add your vendors.</p></div><button class="btn primary" onclick="toggle('supplierForm')">New supplier</button></div>
         <div id="supplierForm" class="card hidden"><div class="form"><input id="sName" class="input" placeholder="Name"><input id="sContact" class="input" placeholder="Contact"><input id="sEmail" class="input" type="email" placeholder="Email"><div style="display:flex;gap:12px;justify-content:flex-end"><button class="btn secondary" onclick="toggle('supplierForm')">Cancel</button><button class="btn primary" onclick="saveSupplier()">Save</button></div></div></div>
         <div class="card table-wrapper"><table class="table"><thead><tr><th>Name</th><th>Contact</th><th>Email</th></tr></thead><tbody id="supplierTable"><tr><td colspan="3" class="small">Loading…</td></tr></tbody></table></div>
       </div>
+      {% endif %}
     </main>
   </div>
+  {% endif %}
 
+  {% if logged_in %}
   <script>
     const API = '';
     const pages = document.querySelectorAll('.nav button');
@@ -70,5 +100,6 @@
     document.getElementById('pDate').value=new Date().toISOString().slice(0,10);
     refresh();
   </script>
+  {% endif %}
 </body>
 </html>

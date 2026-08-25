@@ -1,11 +1,58 @@
-from flask import Flask, request, jsonify, render_template
+import os
+from functools import wraps
+
+from flask import Flask, request, jsonify, render_template, session, redirect, url_for
 from flask_cors import CORS
 from pymongo import MongoClient
 import uuid
 from datetime import datetime, timedelta
 
 app = Flask(__name__)
+app.secret_key = os.environ.get('MEDIVAULT_SECRET_KEY', 'medivault-development-key')
 CORS(app)
+
+USERS = {
+    'admin': {
+        'username': os.environ.get('MEDIVAULT_ADMIN_USERNAME', os.environ.get('MEDIVAULT_USERNAME', 'admin')),
+        'password': os.environ.get('MEDIVAULT_ADMIN_PASSWORD', os.environ.get('MEDIVAULT_PASSWORD', 'admin123')),
+    },
+    'staff': {
+        'username': os.environ.get('MEDIVAULT_STAFF_USERNAME', 'staff'),
+        'password': os.environ.get('MEDIVAULT_STAFF_PASSWORD', 'staff123'),
+    },
+}
+ROLE_MODULES = {
+    'admin': {'dashboard', 'medicines', 'purchases', 'suppliers', 'alerts'},
+    'staff': {'dashboard', 'medicines', 'alerts'},
+}
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if not session.get('logged_in'):
+            return jsonify({'error': 'Authentication required'}), 401
+        return view(*args, **kwargs)
+    return wrapped_view
+
+
+@app.before_request
+def protect_api():
+    if not request.path.startswith('/api/'):
+        return None
+    if not session.get('logged_in'):
+        return jsonify({'error': 'Authentication required'}), 401
+
+    role = session.get('role')
+    path_parts = request.path.strip('/').split('/')
+    module = path_parts[1] if len(path_parts) > 1 else ''
+    if module == 'purchase-history':
+        module = 'purchases'
+    if module not in ROLE_MODULES.get(role, set()):
+        return jsonify({'error': 'You do not have access to this module'}), 403
+    if role == 'staff' and request.method != 'GET':
+        return jsonify({'error': 'Staff access is read-only'}), 403
+    return None
 
 # MongoDB Setup
 client = MongoClient("mongodb://localhost:27017/")
@@ -56,14 +103,41 @@ def get_alerts():
 
 @app.route('/')
 def home():
-    return render_template('index.html')
+    return render_template(
+        'index.html',
+        logged_in=session.get('logged_in', False),
+        username=session.get('username'),
+        role=session.get('role'),
+        modules=ROLE_MODULES.get(session.get('role'), set()),
+    )
+
+
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.get_json(silent=True) or request.form
+    for role, credentials in USERS.items():
+        if data.get('username') == credentials['username'] and data.get('password') == credentials['password']:
+            session.clear()
+            session['logged_in'] = True
+            session['username'] = credentials['username']
+            session['role'] = role
+            return redirect(url_for('home'))
+    return render_template('index.html', logged_in=False, login_error='Invalid username or password.'), 401
+
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    session.clear()
+    return redirect(url_for('home'))
 
 # Medicines APIs
 @app.route('/api/medicines', methods=['GET'])
+@login_required
 def get_medicines():
     return jsonify(get_all_medicines())
 
 @app.route('/api/medicines', methods=['POST'])
+@login_required
 def add_medicine():
     data = request.json
     data['id'] = str(uuid.uuid4())[:8]
@@ -71,22 +145,26 @@ def add_medicine():
     return jsonify({"success": True, "medicine": data}), 201
 
 @app.route('/api/medicines/<med_id>', methods=['PUT'])
+@login_required
 def update_medicine(med_id):
     data = request.json
     result = med_collection.update_one({"id": med_id}, {"$set": data})
     return jsonify({"success": True}) if result.matched_count else jsonify({"error": "Medicine not found"}), 404
 
 @app.route('/api/medicines/<med_id>', methods=['DELETE'])
+@login_required
 def delete_medicine(med_id):
     med_collection.delete_one({"id": med_id})
     return jsonify({"success": True})
 
 # Suppliers APIs
 @app.route('/api/suppliers', methods=['GET'])
+@login_required
 def get_suppliers():
     return jsonify(list(sup_collection.find({}, {"_id": 0})))
 
 @app.route('/api/suppliers', methods=['POST'])
+@login_required
 def add_supplier():
     data = request.json
     data['id'] = str(uuid.uuid4())[:8]
@@ -96,11 +174,13 @@ def add_supplier():
 # Purchase APIs
 @app.route('/api/purchases', methods=['GET'])
 @app.route('/api/purchase-history', methods=['GET'])
+@login_required
 def get_purchases():
     return jsonify(list(purchase_collection.find({}, {"_id": 0})))
 
 @app.route('/api/purchases', methods=['POST'])
 @app.route('/api/purchase-history', methods=['POST'])
+@login_required
 def add_purchase():
     data = request.json
     data['id'] = str(uuid.uuid4())[:8]
@@ -115,6 +195,7 @@ def add_purchase():
 
 # Dashboard
 @app.route('/api/dashboard', methods=['GET'])
+@login_required
 def dashboard():
     medicines = get_all_medicines()
     suppliers = list(sup_collection.find({}, {"_id": 0}))
@@ -139,6 +220,7 @@ def dashboard():
 
 # Alerts
 @app.route('/api/alerts', methods=['GET'])
+@login_required
 def alerts():
     return jsonify(get_alerts())
 
