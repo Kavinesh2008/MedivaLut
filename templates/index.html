@@ -1,105 +1,1360 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MediVault</title>
-  <style>
-    :root { --bg:#081021; --panel:#11182d; --border:#213051; --accent:#4ee2c9; --text:#ecf3ff; --muted:#7b8baa; --radius:16px; }
-    *{box-sizing:border-box;} body{margin:0;font-family:Inter,system-ui,sans-serif;background:#050916;color:var(--text);} button,input{font:inherit;} .layout{display:flex;min-height:100vh;} .nav{width:220px;padding:24px;background:var(--panel);border-right:1px solid var(--border);} .nav h1{margin:0 0 18px;font-size:1.6rem;color:var(--accent);} .nav button{width:100%;margin-bottom:10px;padding:12px 14px;border:none;border-radius:14px;background:transparent;color:var(--muted);text-align:left;cursor:pointer;transition:0.2s;} .nav button.active, .nav button:hover{background:rgba(78,226,201,.12);color:var(--text);} .main{flex:1;padding:28px 32px;} .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px;} .row.header{grid-template-columns:minmax(0,1fr) auto;align-items:center;} .row.header button{width:auto;padding:10px 18px;justify-self:end;max-width:220px;} .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;} .card h2{margin:0;font-size:.95rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;} .stat{margin-top:14px;font-size:2rem;font-weight:700;color:var(--text);} .section{display:none;} .section.active{display:block;} .table{width:100%;border-collapse:collapse;margin-top:14px;} th,td{padding:12px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);} th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;} td{color:var(--text);font-size:.95rem;} .form{display:grid;gap:12px;margin-top:14px;} .input{background:#0c1324;border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);} .btn{border:none;border-radius:999px;padding:12px 18px;cursor:pointer;transition:.2s;} .btn.primary{background:var(--accent);color:#04101a;} .btn.secondary{background:rgba(255,255,255,.05);color:var(--text);} .btn:hover{transform:translateY(-1px);} .small{color:var(--muted);font-size:.95rem;} .hidden{display:none;} .pill{display:inline-flex;padding:6px 12px;border-radius:999px;font-size:.8rem;background:rgba(78,226,201,.12);color:var(--accent);}
-    .auth-shell{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 15%,rgba(78,226,201,.16),transparent 32%),#050916;} .auth-card{width:min(100%,420px);display:grid;gap:10px;padding:34px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 24px 70px rgba(0,0,0,.3);} .auth-card h1{margin:0;font-size:2rem;} .auth-card .btn{margin-top:10px;} .eyebrow{margin:0;color:var(--accent);font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;} .form-label{margin-top:8px;color:var(--muted);font-size:.85rem;} .error{margin:4px 0;color:#ff8e8e;font-size:.9rem;} .signed-in{margin:-10px 0 22px;} .logout-form{margin-top:auto;} .logout-form .btn{width:100%;text-align:left;} 
-    @media(max-width:900px){.layout{flex-direction:column}.nav{width:100%;position:sticky;top:0}.row{grid-template-columns:1fr;}.logout-form{margin-top:8px;}}
-  </style>
+  <title>MediVault - Digital Medicine Inventory System</title>
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  {% if not logged_in %}
-  <main class="auth-shell">
-    <form class="auth-card" method="post" action="{{ url_for('login') }}">
-      <p class="eyebrow">MediVault access</p>
-      <h1>Welcome back</h1>
-      <p class="small">Sign in to manage your medicine inventory.</p>
-      {% if login_error %}<p class="error">{{ login_error }}</p>{% endif %}
-      <label class="form-label" for="username">Username</label>
-      <input class="input" id="username" name="username" autocomplete="username" required>
-      <label class="form-label" for="password">Password</label>
-      <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
-      <button class="btn primary" type="submit">Log in</button>
-    </form>
-  </main>
-  {% else %}
-  <div class="layout">
-    <aside class="nav">
-      <h1>MediVault</h1>
-      <p class="small signed-in">Signed in as {{ username }} ({{ role|capitalize }})</p>
-      <button class="active" data-page="dashboard">Dashboard</button>
-      <button data-page="inventory">Medicines</button>
-      {% if 'purchases' in modules %}
-      <button data-page="purchases">Purchases</button>
-      {% endif %}
-      {% if 'suppliers' in modules %}
-      <button data-page="suppliers">Suppliers</button>
-      {% endif %}
-      <form class="logout-form" method="post" action="{{ url_for('logout') }}"><button class="btn secondary" type="submit">Log out</button></form>
-    </aside>
-    <main class="main">
-      <div class="section active" id="dashboard">
-        <div class="row">
-          <div class="card"><h2>Total medicines</h2><div class="stat" id="statMedicines">0</div></div>
-          <div class="card"><h2>Low stock</h2><div class="stat" id="statLowStock">0</div></div>
-          <div class="card"><h2>Expiring soon</h2><div class="stat" id="statExpiring">0</div></div>
-          <div class="card"><h2>Purchases</h2><div class="stat" id="statPurchases">0</div></div>
-        </div>
-        <div class="row">
-          <div class="card"><h2>Recent purchases</h2><div id="dashPurchases" class="small">No purchases yet.</div></div>
-          <div class="card"><h2>Alerts</h2><div id="dashAlerts" class="small">No alerts yet.</div></div>
-        </div>
-      </div>
 
-      <div class="section" id="inventory">
-        <div class="row header"><div><h2>Medicine stock</h2><p class="small">Add and review your medicines.</p></div>{% if role == 'admin' %}<button class="btn primary" onclick="toggle('medicineForm')">New medicine</button>{% endif %}</div>
-        {% if role == 'admin' %}
-        <div id="medicineForm" class="card hidden"><div class="form"><input id="mName" class="input" placeholder="Name"><input id="mQuantity" class="input" type="number" placeholder="Quantity"><input id="mExpiry" class="input" type="date"><input id="mSupplier" class="input" placeholder="Supplier"><input id="mLocation" class="input" placeholder="Location"><div style="display:flex;gap:12px;justify-content:flex-end"><button class="btn secondary" onclick="toggle('medicineForm')">Cancel</button><button class="btn primary" onclick="saveMedicine()">Save</button></div></div></div>
-        {% endif %}
-        <div class="card table-wrapper"><table class="table"><thead><tr><th>Name</th><th>Qty</th><th>Expiry</th><th>Supplier</th></tr></thead><tbody id="medicineTable"><tr><td colspan="4" class="small">Loading…</td></tr></tbody></table></div>
-      </div>
-
-      {% if 'purchases' in modules %}
-      <div class="section" id="purchases">
-        <div class="row header"><div><h2>Purchases</h2><p class="small">Track procurement records.</p></div><button class="btn primary" onclick="toggle('purchaseForm')">New purchase</button></div>
-        <div id="purchaseForm" class="card hidden"><div class="form"><input id="pMedicine" class="input" placeholder="Medicine"><input id="pSupplier" class="input" placeholder="Supplier"><input id="pQuantity" class="input" type="number" placeholder="Quantity"><input id="pCost" class="input" type="number" step="0.01" placeholder="Cost per unit"><input id="pDate" class="input" type="date"><div style="display:flex;gap:12px;justify-content:flex-end"><button class="btn secondary" onclick="toggle('purchaseForm')">Cancel</button><button class="btn primary" onclick="savePurchase()">Save</button></div></div></div>
-        <div class="card table-wrapper"><table class="table"><thead><tr><th>Date</th><th>Medicine</th><th>Supplier</th><th>Total</th></tr></thead><tbody id="purchaseTable"><tr><td colspan="4" class="small">Loading…</td></tr></tbody></table></div>
-      </div>
-      {% endif %}
-
-      {% if 'suppliers' in modules %}
-      <div class="section" id="suppliers">
-        <div class="row header"><div><h2>Suppliers</h2><p class="small">Add your vendors.</p></div><button class="btn primary" onclick="toggle('supplierForm')">New supplier</button></div>
-        <div id="supplierForm" class="card hidden"><div class="form"><input id="sName" class="input" placeholder="Name"><input id="sContact" class="input" placeholder="Contact"><input id="sEmail" class="input" type="email" placeholder="Email"><div style="display:flex;gap:12px;justify-content:flex-end"><button class="btn secondary" onclick="toggle('supplierForm')">Cancel</button><button class="btn primary" onclick="saveSupplier()">Save</button></div></div></div>
-        <div class="card table-wrapper"><table class="table"><thead><tr><th>Name</th><th>Contact</th><th>Email</th></tr></thead><tbody id="supplierTable"><tr><td colspan="3" class="small">Loading…</td></tr></tbody></table></div>
-      </div>
-      {% endif %}
-    </main>
-  </div>
-  {% endif %}
-
+  <!-- Hidden State to pass Role and Username to JS -->
   {% if logged_in %}
-  <script>
-    const API = '';
-    const pages = document.querySelectorAll('.nav button');
-    pages.forEach(btn => btn.addEventListener('click', () => setPage(btn.dataset.page)));
-    function setPage(page) {
-      document.querySelectorAll('.section').forEach(el => el.classList.toggle('active', el.id === page));
-      pages.forEach(btn => btn.classList.toggle('active', btn.dataset.page === page));
-    }
-    function toggle(id){document.getElementById(id).classList.toggle('hidden');}
-    async function fetchJson(path){try{const r=await fetch(API+path,{headers:{'Content-Type':'application/json'}});return r.ok?await r.json():[];}catch{return[];}}
-    async function refresh(){const [medicines,suppliers,purchases]=await Promise.all([fetchJson('/api/medicines'),fetchJson('/api/suppliers'),fetchJson('/api/purchase-history')]);document.getElementById('statMedicines').textContent=medicines.length;document.getElementById('statLowStock').textContent=medicines.filter(m=>Number(m.quantity)<10).length;document.getElementById('statExpiring').textContent=medicines.filter(m=>{const d=new Date(m.expiry||m.expiry_date);return d!='Invalid Date'&&Math.ceil((d-new Date())/86400000)<=30;}).length;document.getElementById('statPurchases').textContent=purchases.length;document.getElementById('medicineTable').innerHTML=medicines.map(m=>`<tr><td>${m.name||'-'}</td><td>${m.quantity||0}</td><td>${m.expiry||m.expiry_date||'-'}</td><td>${m.supplier||'-'}</td></tr>`).join('')||'<tr><td colspan="4" class="small">No medicines.</td></tr>';document.getElementById('purchaseTable').innerHTML=purchases.map(p=>`<tr><td>${p.date||'-'}</td><td>${p.medicine_name||'-'}</td><td>${p.supplier||'-'}</td><td>${p.total_cost?`$${Number(p.total_cost).toFixed(2)}`:'$0.00'}</td></tr>`).join('')||'<tr><td colspan="4" class="small">No purchases.</td></tr>';document.getElementById('supplierTable').innerHTML=suppliers.map(s=>`<tr><td>${s.name||'-'}</td><td>${s.contact||'-'}</td><td>${s.email||'-'}</td></tr>`).join('')||'<tr><td colspan="3" class="small">No suppliers.</td></tr>';document.getElementById('dashPurchases').innerHTML=purchases.slice(-3).reverse().map(p=>`<div class="pill">${p.medicine_name||'-'} $${Number(p.total_cost||0).toFixed(2)}</div>`).join('')||'<div class="small">No purchases yet.</div>';document.getElementById('dashAlerts').innerHTML=medicines.filter(m=>Number(m.quantity)<10||(()=>{const d=new Date(m.expiry||m.expiry_date);return d!='Invalid Date'&&Math.ceil((d-new Date())/86400000)<=30;})()).slice(0,3).map(m=>`<div class="pill">${m.name||'-'}</div>`).join('')||'<div class="small">No alerts.</div>';}    
-    async function saveMedicine(){const data={name:document.getElementById('mName').value.trim(),quantity:Number(document.getElementById('mQuantity').value)||0,expiry:document.getElementById('mExpiry').value,supplier:document.getElementById('mSupplier').value.trim(),location:document.getElementById('mLocation').value.trim()};if(!data.name)return alert('Enter medicine name');await fetch(API+'/api/medicines',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toggle('medicineForm');refresh();}
-    async function savePurchase(){const data={medicine_name:document.getElementById('pMedicine').value.trim(),supplier:document.getElementById('pSupplier').value.trim(),quantity:Number(document.getElementById('pQuantity').value)||0,cost_per_unit:Number(document.getElementById('pCost').value)||0,total_cost:(Number(document.getElementById('pQuantity').value)||0)*(Number(document.getElementById('pCost').value)||0),date:document.getElementById('pDate').value};if(!data.medicine_name)return alert('Enter medicine name');await fetch(API+'/api/purchase-history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toggle('purchaseForm');refresh();}
-    async function saveSupplier(){const data={name:document.getElementById('sName').value.trim(),contact:document.getElementById('sContact').value.trim(),email:document.getElementById('sEmail').value.trim()};if(!data.name)return alert('Enter supplier name');await fetch(API+'/api/suppliers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toggle('supplierForm');refresh();}
-    document.getElementById('pDate').value=new Date().toISOString().slice(0,10);
-    refresh();
-  </script>
+  <div id="appState" data-role="{{ role }}" data-username="{{ username }}" style="display:none;"></div>
   {% endif %}
+
+  <!-- Global Spinner Overlay -->
+  <div id="globalSpinner" class="modal-overlay" style="z-index: 999; background: rgba(255,255,255,0.7); display: none;">
+    <div class="spinner"></div>
+  </div>
+
+  {% if not logged_in %}
+  <!-- ==================== AUTHENTICATION SCREEN ==================== -->
+  <main class="auth-shell">
+    <div class="auth-card">
+      <div class="logo">
+        <div class="logo-icon">
+          <i data-lucide="shield-check" style="width:24px;height:24px;"></i>
+        </div>
+        <span class="logo-text">MediVault</span>
+      </div>
+      
+      <h1>Welcome back</h1>
+      <p class="subtitle">Sign in to manage your medicine inventory.</p>
+      
+      {% if login_error %}
+      <div class="error-message">
+        <i data-lucide="alert-circle" style="width:18px;height:18px;"></i>
+        <span>{{ login_error }}</span>
+      </div>
+      {% endif %}
+      
+      <form method="post" action="{{ url_for('login') }}">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" class="form-control" id="username" name="username" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding:12px; font-size:1rem;">Log in</button>
+      </form>
+    </div>
+  </main>
+  
+  {% else %}
+  <!-- ==================== MAIN APPLICATION INTERFACE ==================== -->
+  <div class="app-container">
+    
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebarShell">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="sidebar-logo-icon">
+            <i data-lucide="plus-square" style="width:20px;height:20px;"></i>
+          </div>
+          <div>
+            <div class="sidebar-logo-text">MediVault</div>
+            <div class="sidebar-logo-sub">Healthcare Inventory</div>
+          </div>
+        </div>
+      </div>
+      
+      {% if role == 'admin' %}
+      <div class="sidebar-action admin-only">
+        <button class="btn-sidebar-add" id="sidebarAddEntryBtn">
+          <i data-lucide="plus" style="width:16px;height:16px;"></i>
+          <span>Add Medicine</span>
+        </button>
+      </div>
+      {% endif %}
+      
+      <nav class="sidebar-menu">
+        <button class="menu-item active" data-page="dashboard">
+          <i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="menu-item" data-page="medicines">
+          <i data-lucide="activity" style="width:18px;height:18px;"></i>
+          <span>Medicines</span>
+        </button>
+        {% if 'suppliers' in modules %}
+        <button class="menu-item" data-page="suppliers">
+          <i data-lucide="truck" style="width:18px;height:18px;"></i>
+          <span>Suppliers</span>
+        </button>
+        {% endif %}
+        {% if 'purchases' in modules %}
+        <button class="menu-item" data-page="purchases">
+          <i data-lucide="shopping-cart" style="width:18px;height:18px;"></i>
+          <span>Purchases</span>
+        </button>
+        {% endif %}
+        <button class="menu-item" data-page="alerts">
+          <i data-lucide="bell" style="width:18px;height:18px;"></i>
+          <span>Alerts</span>
+        </button>
+        <button class="menu-item" data-page="reports">
+          <i data-lucide="bar-chart-3" style="width:18px;height:18px;"></i>
+          <span>Reports</span>
+        </button>
+        <button class="menu-item" data-page="settings">
+          <i data-lucide="settings" style="width:18px;height:18px;"></i>
+          <span>Settings</span>
+        </button>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <div class="user-profile-badge">
+          <div class="user-profile-avatar" id="sidebarUserAvatar">U</div>
+          <div class="user-profile-info">
+            <span class="user-profile-name" id="sidebarUserName">Dr. Sarah Jenkins</span>
+            <span class="user-profile-role" id="sidebarUserRole">Admin</span>
+          </div>
+        </div>
+        <form method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="btn-logout">
+            <i data-lucide="log-out" style="width:14px;height:14px;"></i>
+            <span>Log out</span>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Sidebar Backdrop for Mobile view -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+      
+      <!-- Top Sticky Header -->
+      <header class="top-header">
+        <button class="menu-toggle" id="menuToggleBtn">
+          <i data-lucide="menu" style="width:24px;height:24px;"></i>
+        </button>
+        
+        <div class="header-search">
+          <i data-lucide="search" style="width:18px;height:18px;"></i>
+          <input type="text" placeholder="Search medicines, suppliers..." id="globalSearchBar">
+        </div>
+        
+        <div class="header-actions">
+          <button class="icon-btn" title="Help & Documentation">
+            <i data-lucide="help-circle" style="width:20px;height:20px;"></i>
+          </button>
+          
+          <button class="icon-btn" id="bellIconBtn" title="Notifications">
+            <i data-lucide="bell" style="width:20px;height:20px;"></i>
+            <span class="btn-badge" id="notifBellBadge" style="display:none;">0</span>
+          </button>
+          
+          <div class="user-avatar-link" onclick="setPage('settings')">
+            <div class="user-profile-avatar" style="width:36px; height:36px; font-size:0.95rem;">MV</div>
+          </div>
+        </div>
+
+        <!-- Notifications Dropdown -->
+        <div class="notifications-dropdown" id="notifDropdown">
+          <div class="notif-header">
+            <h3>Notifications</h3>
+            <button class="notif-clear" onclick="markAllNotificationsRead()">Mark all as read</button>
+          </div>
+          <div class="notif-list" id="notifDropdownList">
+            <!-- Loaded dynamically from JS -->
+          </div>
+          <div class="notif-footer">
+            <a href="#" class="notif-footer-link" onclick="setPage('alerts'); return false;">View all alerts</a>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Pages Content Area -->
+      <main class="content-area">
+
+        <!-- ==================== PAGE 1: DASHBOARD ==================== -->
+        <div class="section-container" id="section-dashboard">
+          <div class="section-header-wrapper">
+            <div>
+              <h1 class="section-title">MediVault Dashboard</h1>
+              <p class="section-subtitle" id="headerLastUpdated">Last updated: Today at 10:42 AM</p>
+            </div>
+            <div class="header-actions">
+              <div style="text-align: right; margin-right: 12px;">
+                <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:var(--text-light);">Total Value</div>
+                <div style="font-size:1.25rem; font-weight:700; color:var(--text-main);" id="dashTotalVal">$0.00M</div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:var(--text-light);">Suppliers</div>
+                <div style="font-size:1.25rem; font-weight:700; color:var(--text-main);" id="dashTotalSuppliers">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI row -->
+          <div class="kpi-grid">
+            <div class="kpi-card blue-border">
+              <div class="kpi-header">
+                <div class="kpi-icon blue"><i data-lucide="activity" style="width:20px;height:20px;"></i></div>
+                <span class="kpi-badge blue">+2.4%</span>
+              </div>
+              <span class="kpi-title">Total Medicines</span>
+              <span class="kpi-value" id="dashTotalMeds">0</span>
+            </div>
+            <div class="kpi-card warning-border">
+              <div class="kpi-header">
+                <div class="kpi-icon warning"><i data-lucide="archive" style="width:20px;height:20px;"></i></div>
+                <span class="kpi-badge warning">Warning</span>
+              </div>
+              <span class="kpi-title">Low Stock</span>
+              <span class="kpi-value" id="dashLowStock">0</span>
+            </div>
+            <div class="kpi-card danger-border">
+              <div class="kpi-header">
+                <div class="kpi-icon danger"><i data-lucide="alert-octagon" style="width:20px;height:20px;"></i></div>
+                <span class="kpi-badge danger">Critical</span>
+              </div>
+              <span class="kpi-title">Expired</span>
+              <span class="kpi-value" id="dashExpired">0</span>
+            </div>
+            <div class="kpi-card blue-border">
+              <div class="kpi-header">
+                <div class="kpi-icon blue"><i data-lucide="calendar" style="width:20px;height:20px;"></i></div>
+                <span class="kpi-badge blue">&lt; 30 Days</span>
+              </div>
+              <span class="kpi-title">Expiring Soon</span>
+              <span class="kpi-value" id="dashExpiringSoon">0</span>
+            </div>
+          </div>
+
+          <!-- Charts and sidebar split -->
+          <div class="dashboard-grid">
+            
+            <!-- Left Side panels -->
+            <div style="display: flex; flex-direction: column; gap: 24px;">
+              
+              <!-- Charts Card -->
+              <div class="dashboard-panel">
+                <div class="panel-header">
+                  <h2 class="panel-title">Stock & Expiry Overview</h2>
+                </div>
+                <div class="charts-flex">
+                  <div>
+                    <h3 class="chart-title">Stock Distribution</h3>
+                    <div class="chart-wrapper">
+                      <canvas id="chartStockDistribution"></canvas>
+                    </div>
+                  </div>
+                  <div>
+                    <h3 class="chart-title">Expiry Status</h3>
+                    <div class="chart-wrapper">
+                      <canvas id="chartExpiryStatus"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Recent Purchases Table panel -->
+              <div class="dashboard-panel">
+                <div class="panel-header">
+                  <h2 class="panel-title">Recent Purchases</h2>
+                  <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="setPage('purchases')">View All</button>
+                </div>
+                <div class="table-responsive">
+                  <table class="custom-table">
+                    <thead>
+                      <tr>
+                        <th>Medicine</th>
+                        <th>Supplier</th>
+                        <th>Quantity</th>
+                        <th>Purchase Date</th>
+                        <th>Total Cost</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dashRecentPurchasesList">
+                      <!-- Populated dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right Sidebar Panel: Critical Alerts -->
+            <div class="dashboard-panel" style="height: fit-content;">
+              <div class="panel-header">
+                <h2 class="panel-title">Critical Alerts</h2>
+                <span class="badge danger" id="dashAlertsBadge" style="display:none;">0 New</span>
+              </div>
+              <div class="alerts-list-sidebar" id="dashCriticalAlertsList">
+                <!-- Populated dynamically -->
+              </div>
+              <button class="btn btn-primary" style="width: 100%; margin-top: 10px;" onclick="setPage('alerts')">
+                <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                <span>View All Alerts</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+
+        <!-- ==================== PAGE 2: MEDICINES ==================== -->
+        <div class="section-container" id="section-medicines">
+          <div class="section-header-wrapper">
+            <div>
+              <h1 class="section-title">Medicines Inventory</h1>
+              <p class="section-subtitle">Manage and track all pharmaceutical stock across facilities.</p>
+            </div>
+            {% if role == 'admin' %}
+            <button class="btn btn-primary admin-only" onclick="openModal('medicineAddModal')">
+              <i data-lucide="plus" style="width:18px;height:18px;"></i>
+              <span>Add Medicine</span>
+            </button>
+            {% endif %}
+          </div>
+
+          <!-- Mini statistics -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Total Medicines</span>
+                <span class="kpi-badge blue">+2.4%</span>
+              </div>
+              <span class="kpi-value" id="medStatTotal">0</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">In Stock</span>
+                <div class="kpi-icon success" style="width:24px;height:24px;"><i data-lucide="check" style="width:14px;height:14px;"></i></div>
+              </div>
+              <span class="kpi-value" id="medStatInStock">0</span>
+            </div>
+            <div class="kpi-card warning-border">
+              <div class="kpi-header">
+                <span class="kpi-title">Low Stock</span>
+                <span class="kpi-badge warning">Requires Action</span>
+              </div>
+              <span class="kpi-value" id="medStatLowStock">0</span>
+            </div>
+            <div class="kpi-card danger-border">
+              <div class="kpi-header">
+                <span class="kpi-title">Expired (30 Days)</span>
+                <span class="kpi-badge danger">Critical</span>
+              </div>
+              <span class="kpi-value" id="medStatExpired">0</span>
+            </div>
+          </div>
+
+          <!-- Filter & Search Bar -->
+          <div class="search-filter-card">
+            <div class="filter-bar-grid">
+              <div class="filter-input-wrapper">
+                <i data-lucide="search" style="width:16px;height:16px;"></i>
+                <input type="text" class="form-control" placeholder="Search medicines..." id="medSearchInput">
+              </div>
+              <div>
+                <select class="form-control" id="medCategoryFilter">
+                  <option value="">All Categories</option>
+                  <option value="Tablet">Tablet</option>
+                  <option value="Capsule">Capsule</option>
+                  <option value="Syrup">Syrup</option>
+                  <option value="Injection">Injection</option>
+                  <option value="Ointment">Ointment</option>
+                </select>
+              </div>
+              <div>
+                <select class="form-control" id="medStatusFilter">
+                  <option value="">All Statuses</option>
+                  <option value="in_stock">In Stock</option>
+                  <option value="low_stock">Low Stock</option>
+                  <option value="expired">Expired</option>
+                </select>
+              </div>
+              <button class="btn btn-secondary" onclick="sortMedicines('expiry_date')">
+                <i data-lucide="sort-asc" style="width:16px;height:16px;"></i>
+                <span>Sort Expiry</span>
+              </button>
+              <button class="btn btn-secondary" onclick="exportReport()">
+                <i data-lucide="download" style="width:16px;height:16px;"></i>
+                <span>Export</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Table Card -->
+          <div style="background: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);">
+            <div class="table-responsive">
+              <table class="custom-table">
+                <thead>
+                  <tr>
+                    <th style="cursor: pointer;" onclick="sortMedicines('name')">Medicine Name <i data-lucide="arrow-up-down" style="width:12px;height:12px;display:inline-block;margin-left:4px;"></i></th>
+                    <th>Category</th>
+                    <th style="cursor: pointer;" onclick="sortMedicines('quantity')">Qty <i data-lucide="arrow-up-down" style="width:12px;height:12px;display:inline-block;margin-left:4px;"></i></th>
+                    <th>Min</th>
+                    <th>Supplier</th>
+                    <th style="cursor: pointer;" onclick="sortMedicines('expiry_date')">Expiry <i data-lucide="arrow-up-down" style="width:12px;height:12px;display:inline-block;margin-left:4px;"></i></th>
+                    <th>Status</th>
+                    <th style="width: 120px;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="medicinesTableBody">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+            
+            <!-- Table Pagination -->
+            <div class="pagination-container" id="medPagination">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ==================== PAGE 3: SUPPLIERS ==================== -->
+        <div class="section-container" id="section-suppliers">
+          <div class="section-header-wrapper">
+            <div>
+              <h1 class="section-title">Supplier Management</h1>
+              <p class="section-subtitle">Monitor and manage pharmaceutical supply chain partners.</p>
+            </div>
+            {% if role == 'admin' %}
+            <button class="btn btn-primary admin-only" onclick="openModal('supplierAddModal')">
+              <i data-lucide="plus" style="width:18px;height:18px;"></i>
+              <span>Add Supplier</span>
+            </button>
+            {% endif %}
+          </div>
+
+          <!-- Suppliers KPIs -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Total Suppliers</span>
+                <span class="kpi-badge blue">+2 this month</span>
+              </div>
+              <span class="kpi-value" id="supStatTotal">0</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Active Contracts</span>
+                <div class="kpi-icon success" style="width:24px;height:24px;"><i data-lucide="file-text" style="width:14px;height:14px;"></i></div>
+              </div>
+              <span class="kpi-value">38</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Total Spend (YTD)</span>
+                <span class="kpi-badge warning">-5% vs last qtr</span>
+              </div>
+              <span class="kpi-value" id="supStatSpend">$0.0M</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Top Supplier</span>
+                <div class="kpi-icon success" style="width:24px;height:24px;"><i data-lucide="star" style="width:14px;height:14px;"></i></div>
+              </div>
+              <span class="kpi-value" style="font-size: 1.4rem;" id="supStatTop">Pfizer Inc.</span>
+            </div>
+          </div>
+
+          <!-- Filters Card -->
+          <div class="search-filter-card">
+            <div class="filter-bar-grid" style="grid-template-columns: 3fr auto auto;">
+              <div class="filter-input-wrapper">
+                <i data-lucide="search" style="width:16px;height:16px;"></i>
+                <input type="text" class="form-control" placeholder="Search suppliers..." id="supSearchInput">
+              </div>
+              <button class="btn btn-secondary">
+                <i data-lucide="filter" style="width:16px;height:16px;"></i>
+              </button>
+              <button class="btn btn-secondary" onclick="exportReport()">
+                <i data-lucide="download" style="width:16px;height:16px;"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Suppliers Directory Table -->
+          <div style="background: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);">
+            <div class="table-responsive">
+              <table class="custom-table">
+                <thead>
+                  <tr>
+                    <th>Supplier Name</th>
+                    <th>Primary Contact</th>
+                    <th>Contact Details</th>
+                    <th>Categories</th>
+                    <th>Status</th>
+                    <th style="width: 120px;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="suppliersTableBody">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+            
+            <div class="pagination-container" id="supPagination">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ==================== PAGE 4: PURCHASES ==================== -->
+        <div class="section-container" id="section-purchases">
+          <div class="section-header-wrapper">
+            <div>
+              <h1 class="section-title">Purchase Management</h1>
+              <p class="section-subtitle">Track and manage inventory acquisitions.</p>
+            </div>
+            {% if role == 'admin' %}
+            <button class="btn btn-primary admin-only" onclick="openModal('purchaseAddModal')">
+              <i data-lucide="plus" style="width:18px;height:18px;"></i>
+              <span>New Purchase</span>
+            </button>
+            {% endif %}
+          </div>
+
+          <!-- Purchase KPIs -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Total Purchases</span>
+                <div class="kpi-icon blue" style="width:24px;height:24px;"><i data-lucide="shopping-bag" style="width:14px;height:14px;"></i></div>
+              </div>
+              <span class="kpi-value" id="purStatTotal">0</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">This Month</span>
+                <span class="badge info" style="font-size:0.75rem;">8 pending arrival</span>
+              </div>
+              <span class="kpi-value" id="purStatMonth">$0.0k</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Total Value</span>
+                <div class="kpi-icon success" style="width:24px;height:24px;"><i data-lucide="wallet" style="width:14px;height:14px;"></i></div>
+              </div>
+              <span class="kpi-value" id="purStatVal">$0.0k</span>
+            </div>
+            <div class="kpi-card blue-border">
+              <div class="kpi-header">
+                <span class="kpi-title">Recent Action Required</span>
+                <div class="kpi-icon danger" style="width:24px;height:24px;"><i data-lucide="alert-circle" style="width:14px;height:14px;"></i></div>
+              </div>
+              <span class="kpi-value" style="font-size: 1.4rem;">PO-2093</span>
+              <span class="kpi-footer">Delayed shipment from MedCorp</span>
+            </div>
+          </div>
+
+          <!-- Search / Filter Card -->
+          <div class="search-filter-card">
+            <div class="filter-bar-grid" style="grid-template-columns: 2fr 1fr auto auto;">
+              <div class="filter-input-wrapper">
+                <i data-lucide="search" style="width:16px;height:16px;"></i>
+                <input type="text" class="form-control" placeholder="Search orders..." id="purSearchInput">
+              </div>
+              <div>
+                <select class="form-control" id="purStatusFilter">
+                  <option value="">All Statuses</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Delayed">Delayed</option>
+                </select>
+              </div>
+              <button class="btn btn-secondary">
+                <i data-lucide="filter" style="width:16px;height:16px;"></i>
+              </button>
+              <button class="btn btn-secondary" onclick="exportReport()">
+                <i data-lucide="download" style="width:16px;height:16px;"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Recent Orders Table -->
+          <div style="background: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);">
+            <div class="table-responsive">
+              <table class="custom-table">
+                <thead>
+                  <tr>
+                    <th>Purchase ID</th>
+                    <th>Medicine</th>
+                    <th>Supplier</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Total Cost</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="purchasesTableBody">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+            
+            <div class="pagination-container" id="purPagination">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ==================== PAGE 5: ALERTS ==================== -->
+        <div class="section-container" id="section-alerts">
+          <div class="section-header-wrapper">
+            <div>
+              <h1 class="section-title">Inventory Alerts</h1>
+              <p class="section-subtitle">Review and manage critical stock levels and expirations.</p>
+            </div>
+            <button class="btn btn-secondary" onclick="markAllAlertsReviewed()">
+              <i data-lucide="check-check" style="width:18px;height:18px;"></i>
+              <span>Mark All Reviewed</span>
+            </button>
+          </div>
+
+          <!-- Alerts summary counts -->
+          <div class="kpi-grid">
+            <div class="kpi-card danger-border">
+              <div class="kpi-header">
+                <span class="kpi-title">Critical</span>
+                <i data-lucide="alert-triangle" style="color:var(--danger); width:20px;height:20px;"></i>
+              </div>
+              <span class="kpi-value" id="alertStatCritical">0</span>
+              <span class="kpi-footer">Require immediate action</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Expired</span>
+                <i data-lucide="alert-octagon" style="color:var(--text-light); width:20px;height:20px;"></i>
+              </div>
+              <span class="kpi-value" id="alertStatExpired">0</span>
+              <span class="kpi-footer">Items past expiry date</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Expiring Soon</span>
+                <i data-lucide="calendar" style="color:var(--text-light); width:20px;height:20px;"></i>
+              </div>
+              <span class="kpi-value" id="alertStatExpiring">0</span>
+              <span class="kpi-footer">Within next 30 days</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Low Stock</span>
+                <i data-lucide="package" style="color:var(--text-light); width:20px;height:20px;"></i>
+              </div>
+              <span class="kpi-value" id="alertStatLowStock">0</span>
+              <span class="kpi-footer">Below minimum threshold</span>
+            </div>
+          </div>
+
+          <!-- Alerts Filters & Tabs -->
+          <div class="alerts-tab-bar">
+            <button class="alert-tab active" data-tab="all">All Alerts</button>
+            <button class="alert-tab" data-tab="critical">Critical</button>
+            <button class="alert-tab" data-tab="expiry">Expiry</button>
+            <button class="alert-tab" data-tab="stock">Stock Levels</button>
+          </div>
+
+          <!-- Alerts count info -->
+          <div id="alertsCountInfo" style="font-size:0.85rem; color:var(--text-muted);">
+            Showing 0 of 0 alerts
+          </div>
+
+          <!-- Alerts List Container -->
+          <div class="alerts-large-list" id="alertsLargeList">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+
+        <!-- ==================== PAGE 6: REPORTS ==================== -->
+        <div class="section-container" id="section-reports">
+          <div class="section-header-wrapper">
+            <div>
+              <h1 class="section-title">Reports & Analytics</h1>
+              <p class="section-subtitle">Comprehensive overview of inventory metrics and trends.</p>
+            </div>
+            <button class="btn btn-secondary" onclick="exportReport()">
+              <i data-lucide="download" style="width:18px;height:18px;"></i>
+              <span>Export Report</span>
+            </button>
+          </div>
+
+          <!-- KPI row -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Total Inventory Value</span>
+                <i data-lucide="banknote" style="color:var(--primary-blue);width:20px;height:20px;"></i>
+              </div>
+              <span class="kpi-value" id="repTotalVal">$0</span>
+              <span class="kpi-footer" style="color:var(--success); font-weight:600;"><i data-lucide="trending-up" style="width:12px;height:12px;display:inline-block;vertical-align:middle;"></i> +4.2% vs last month</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Items in Stock</span>
+                <i data-lucide="box" style="color:var(--primary-blue);width:20px;height:20px;"></i>
+              </div>
+              <span class="kpi-value" id="repTotalQty">0</span>
+              <span class="kpi-footer" style="color:var(--danger); font-weight:600;"><i data-lucide="trending-down" style="width:12px;height:12px;display:inline-block;vertical-align:middle;"></i> -1.5% vs last month</span>
+            </div>
+            <div class="kpi-card warning-border">
+              <div class="kpi-header">
+                <span class="kpi-title">Low Stock Alerts</span>
+                <i data-lucide="alert-triangle" style="color:var(--warning);width:20px;height:20px;"></i>
+              </div>
+              <span class="kpi-value" id="repLowStockCount">0</span>
+              <span class="kpi-footer">Requires immediate attention</span>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-title">Total Purchases (MTD)</span>
+                <i data-lucide="shopping-cart" style="color:var(--primary-blue);width:20px;height:20px;"></i>
+              </div>
+              <span class="kpi-value" id="repMtdPurchases">$0</span>
+              <span class="kpi-footer" style="color:var(--success); font-weight:600;"><i data-lucide="trending-up" style="width:12px;height:12px;display:inline-block;vertical-align:middle;"></i> +12.4% vs last month</span>
+            </div>
+          </div>
+
+          <!-- Filter Controls Card -->
+          <div class="report-filters-card">
+            <div class="report-filters-grid">
+              <div>
+                <select class="form-control" id="repDateFilter">
+                  <option value="30">Last 30 Days</option>
+                  <option value="90">Last 90 Days</option>
+                  <option value="365">This Year (YTD)</option>
+                </select>
+              </div>
+              <div>
+                <select class="form-control" id="repSupplierFilter">
+                  <option value="">All Suppliers</option>
+                  <!-- Populated dynamically -->
+                </select>
+              </div>
+              <div>
+                <select class="form-control" id="repCategoryFilter">
+                  <option value="">All Categories</option>
+                  <option value="Tablet">Tablet</option>
+                  <option value="Capsule">Capsule</option>
+                  <option value="Syrup">Syrup</option>
+                  <option value="Injection">Injection</option>
+                  <option value="Ointment">Ointment</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" onclick="renderReports()">
+                <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i>
+                <span>Generate</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Visual Analytics Grid split -->
+          <div class="dashboard-grid">
+            <!-- Left bar breakdown -->
+            <div class="dashboard-panel">
+              <div class="panel-header">
+                <h2 class="panel-title">Category Breakdown</h2>
+              </div>
+              <div class="chart-wrapper" style="height: 300px;">
+                <canvas id="chartCategoryBreakdown"></canvas>
+              </div>
+            </div>
+
+            <!-- Right Gauge Status -->
+            <div class="dashboard-panel">
+              <div class="panel-header">
+                <h2 class="panel-title">Stock Status</h2>
+              </div>
+              <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; gap:16px;">
+                <div style="position:relative; width: 180px; height: 180px;">
+                  <canvas id="chartStockStatusGauge"></canvas>
+                  <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); text-align:center;">
+                    <div style="font-size: 1.8rem; font-weight:700; color:var(--text-main);" id="repOptimalPercentageText">0%</div>
+                    <div style="font-size: 0.75rem; color:var(--text-muted); font-weight:600;">Optimal</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Granular Details Card -->
+          <div class="dashboard-panel">
+            <div class="panel-header" style="border:none; padding:0;">
+              <h2 class="panel-title">Granular Report Details</h2>
+              <i data-lucide="sliders-horizontal" style="width:18px;height:18px;color:var(--text-muted);cursor:pointer;"></i>
+            </div>
+            <div class="table-responsive">
+              <table class="custom-table">
+                <thead>
+                  <tr>
+                    <th>Medicine Name</th>
+                    <th>Category</th>
+                    <th>Qty</th>
+                    <th>Cost Per Unit</th>
+                    <th>Total Value</th>
+                    <th>Storage Location</th>
+                  </tr>
+                </thead>
+                <tbody id="reportsDetailsTableBody">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ==================== PAGE 7: SETTINGS ==================== -->
+        <div class="section-container" id="section-settings">
+          <div class="section-header-wrapper">
+            <div>
+              <h1 class="section-title">Settings</h1>
+              <p class="section-subtitle">Manage your account preferences and security protocols.</p>
+            </div>
+          </div>
+
+          <!-- Dual Section Grid layout -->
+          <div class="settings-grid">
+            
+            <!-- Left Tabs navigation -->
+            <div class="settings-nav">
+              <button class="settings-nav-btn active" data-panel="profile">
+                <span>Profile Information</span>
+                <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+              </button>
+              <button class="settings-nav-btn" data-panel="preferences">
+                <span>Preferences</span>
+                <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+              </button>
+              <button class="settings-nav-btn" data-panel="security">
+                <span>Security</span>
+                <i data-lucide="alert-circle" style="color:var(--warning); width:16px;height:16px;"></i>
+              </button>
+            </div>
+
+            <!-- Right details forms -->
+            <div style="flex:1;">
+              
+              <!-- Profile Information panel -->
+              <div class="settings-panel active" id="settings-panel-profile">
+                <div class="settings-panel-header">
+                  <h2 class="settings-panel-title">Profile Information</h2>
+                  <p class="settings-panel-subtitle">Update your personal details and public representation within MediVault.</p>
+                </div>
+                
+                <div class="profile-avatar-section">
+                  <div class="profile-avatar-large" id="setAvatarThumb">
+                    <i data-lucide="user" style="width:40px;height:40px;"></i>
+                  </div>
+                  <div>
+                    <div class="profile-avatar-actions">
+                      <button class="btn btn-secondary" onclick="triggerAvatarChange()">Change</button>
+                      <button class="btn-remove-photo" onclick="removeAvatarPhoto()">Remove</button>
+                    </div>
+                  </div>
+                </div>
+
+                <form id="profileSettingsForm" onsubmit="handleProfileSave(event)">
+                  <div class="form-grid-2">
+                    <div class="form-group">
+                      <label for="setFullName">Full Name</label>
+                      <input type="text" class="form-control" id="setFullName">
+                    </div>
+                    <div class="form-group">
+                      <label for="setEmail">Email Address</label>
+                      <input type="email" class="form-control" id="setEmail">
+                    </div>
+                    <div class="form-group">
+                      <label for="setRole">Role / Title</label>
+                      <input type="text" class="form-control" id="setRole" readonly style="background:#f1f5f9; cursor:not-allowed;">
+                    </div>
+                    <div class="form-group span-2">
+                      <label for="setBio">Bio / Notes (Internal)</label>
+                      <textarea class="form-control" id="setBio" rows="3" style="resize:vertical;"></textarea>
+                    </div>
+                  </div>
+                  
+                  <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px; border-top:1px solid var(--border-color); padding-top:20px;">
+                    <button type="button" class="btn btn-secondary" onclick="setPage('dashboard')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Preferences Settings panel -->
+              <div class="settings-panel" id="settings-panel-preferences">
+                <div class="settings-panel-header">
+                  <h2 class="settings-panel-title">Preferences</h2>
+                  <p class="settings-panel-subtitle">Configure application settings and notifications behavior.</p>
+                </div>
+                
+                <form id="preferencesSettingsForm" onsubmit="handlePreferencesSave(event)">
+                  <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                      <input type="checkbox" checked style="width:18px;height:18px;">
+                      <span>Enable System Expiry Warnings</span>
+                    </label>
+                  </div>
+                  <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                      <input type="checkbox" checked style="width:18px;height:18px;">
+                      <span>Email Digest (Weekly inventory summaries)</span>
+                    </label>
+                  </div>
+                  <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                      <input type="checkbox" checked style="width:18px;height:18px;">
+                      <span>Sound alerts on low stock levels</span>
+                    </label>
+                  </div>
+
+                  <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px; border-top:1px solid var(--border-color); padding-top:20px;">
+                    <button type="button" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Preferences</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Security settings panel -->
+              <div class="settings-panel" id="settings-panel-security">
+                <div class="settings-panel-header">
+                  <h2 class="settings-panel-title">Security & System Info</h2>
+                  <p class="settings-panel-subtitle">View system information and update account passwords.</p>
+                </div>
+                
+                <div style="display:flex; flex-direction:column; gap:28px;">
+                  <form id="securitySettingsForm" onsubmit="handleSecuritySave(event)">
+                    <div class="form-grid-2">
+                      <div class="form-group">
+                        <label for="secOldPassword">Current Password</label>
+                        <input type="password" class="form-control" id="secOldPassword" placeholder="••••••••">
+                      </div>
+                      <div class="form-group">
+                        <label for="secNewPassword">New Password</label>
+                        <input type="password" class="form-control" id="secNewPassword" placeholder="Minimum 8 characters">
+                      </div>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:12px;">
+                      <button type="submit" class="btn btn-primary">Update Password</button>
+                    </div>
+                  </form>
+
+                  <div style="border-top: 1px solid var(--border-color); padding-top: 24px;">
+                    <h3 style="font-size:0.95rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:16px;">System Parameters</h3>
+                    <div class="system-info-list">
+                      <div class="system-info-row">
+                        <span class="system-info-label">Operating System</span>
+                        <span class="system-info-val" id="sysInfoOS">Windows</span>
+                      </div>
+                      <div class="system-info-row">
+                        <span class="system-info-label">Database Server</span>
+                        <span class="system-info-val" id="sysInfoDB">MongoDB</span>
+                      </div>
+                      <div class="system-info-row">
+                        <span class="system-info-label">Python Framework</span>
+                        <span class="system-info-val" id="sysInfoServer">Flask</span>
+                      </div>
+                      <div class="system-info-row">
+                        <span class="system-info-label">Server Uptime</span>
+                        <span class="system-info-val" id="sysInfoUptime">14 days</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODALS LAYOUT ==================== -->
+  
+  <!-- Add Medicine Modal -->
+  <div class="modal-overlay" id="medicineAddModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Add New Medicine</h3>
+        <button class="modal-close" onclick="closeModal('medicineAddModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+      </div>
+      <form id="medicineAddForm" onsubmit="handleAddMedicine(event)">
+        <div class="modal-body">
+          <div class="form-grid-2">
+            <div class="form-group span-2">
+              <label for="mName">Medicine Name *</label>
+              <input type="text" class="form-control" id="mName" placeholder="e.g. Paracetamol" required>
+            </div>
+            <div class="form-group">
+              <label for="mGenericName">Generic Name</label>
+              <input type="text" class="form-control" id="mGenericName" placeholder="e.g. Acetaminophen">
+            </div>
+            <div class="form-group">
+              <label for="mCategory">Category</label>
+              <select class="form-control" id="mCategory">
+                <option value="Tablet">Tablet</option>
+                <option value="Capsule">Capsule</option>
+                <option value="Syrup">Syrup</option>
+                <option value="Injection">Injection</option>
+                <option value="Ointment">Ointment</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mDosage">Dosage</label>
+              <input type="text" class="form-control" id="mDosage" placeholder="e.g. 500 mg">
+            </div>
+            <div class="form-group">
+              <label for="mManufacturer">Manufacturer</label>
+              <input type="text" class="form-control" id="mManufacturer" placeholder="e.g. GlaxoSmithKline">
+            </div>
+            <div class="form-group">
+              <label for="mBatchNumber">Batch Number</label>
+              <input type="text" class="form-control" id="mBatchNumber" placeholder="e.g. B-9201">
+            </div>
+            <div class="form-group">
+              <label for="mLocation">Storage Location</label>
+              <input type="text" class="form-control" id="mLocation" placeholder="e.g. Shelf A1">
+            </div>
+            <div class="form-group">
+              <label for="mQuantity">Stock Quantity</label>
+              <input type="number" class="form-control" id="mQuantity" placeholder="100" min="0" value="100">
+            </div>
+            <div class="form-group">
+              <label for="mMinStock">Minimum Stock Limit</label>
+              <input type="number" class="form-control" id="mMinStock" placeholder="50" min="0" value="50">
+            </div>
+            <div class="form-group">
+              <label for="mCost">Unit Cost Price ($)</label>
+              <input type="number" class="form-control" id="mCost" step="0.01" min="0" value="0.00">
+            </div>
+            <div class="form-group">
+              <label for="mExpiry">Expiry Date</label>
+              <input type="date" class="form-control" id="mExpiry">
+            </div>
+            <div class="form-group span-2">
+              <label for="mSupplier">Supplier</label>
+              <select class="form-control" id="mSupplier" required>
+                <option value="">Select Supplier</option>
+                <!-- Loaded from database -->
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('medicineAddModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Medicine</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Medicine Modal -->
+  <div class="modal-overlay" id="medicineEditModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Medicine</h3>
+        <button class="modal-close" onclick="closeModal('medicineEditModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+      </div>
+      <form id="medicineEditForm" onsubmit="handleEditMedicine(event)">
+        <div class="modal-body">
+          <div class="form-grid-2">
+            <div class="form-group span-2">
+              <label for="edit_mName">Medicine Name *</label>
+              <input type="text" class="form-control" id="edit_mName" required>
+            </div>
+            <div class="form-group">
+              <label for="edit_mGenericName">Generic Name</label>
+              <input type="text" class="form-control" id="edit_mGenericName">
+            </div>
+            <div class="form-group">
+              <label for="edit_mCategory">Category</label>
+              <select class="form-control" id="edit_mCategory">
+                <option value="Tablet">Tablet</option>
+                <option value="Capsule">Capsule</option>
+                <option value="Syrup">Syrup</option>
+                <option value="Injection">Injection</option>
+                <option value="Ointment">Ointment</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="edit_mDosage">Dosage</label>
+              <input type="text" class="form-control" id="edit_mDosage">
+            </div>
+            <div class="form-group">
+              <label for="edit_mManufacturer">Manufacturer</label>
+              <input type="text" class="form-control" id="edit_mManufacturer">
+            </div>
+            <div class="form-group">
+              <label for="edit_mBatchNumber">Batch Number</label>
+              <input type="text" class="form-control" id="edit_mBatchNumber">
+            </div>
+            <div class="form-group">
+              <label for="edit_mLocation">Storage Location</label>
+              <input type="text" class="form-control" id="edit_mLocation">
+            </div>
+            <div class="form-group">
+              <label for="edit_mQuantity">Stock Quantity</label>
+              <input type="number" class="form-control" id="edit_mQuantity" min="0">
+            </div>
+            <div class="form-group">
+              <label for="edit_mMinStock">Minimum Stock Limit</label>
+              <input type="number" class="form-control" id="edit_mMinStock" min="0">
+            </div>
+            <div class="form-group">
+              <label for="edit_mCost">Unit Cost Price ($)</label>
+              <input type="number" class="form-control" id="edit_mCost" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+              <label for="edit_mExpiry">Expiry Date</label>
+              <input type="date" class="form-control" id="edit_mExpiry">
+            </div>
+            <div class="form-group span-2">
+              <label for="edit_mSupplier">Supplier</label>
+              <select class="form-control" id="edit_mSupplier" required>
+                <!-- Loaded from database -->
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('medicineEditModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Medicine Modal -->
+  <div class="modal-overlay" id="medicineDeleteModal">
+    <div class="modal-content" style="width: min(100%, 420px);">
+      <div class="modal-header" style="border-bottom:none;">
+        <h3 class="modal-title">Delete Medicine?</h3>
+        <button class="modal-close" onclick="closeModal('medicineDeleteModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+      </div>
+      <div class="modal-body" style="padding-top:0;">
+        <p style="font-size:0.95rem; color:var(--text-muted); line-height:1.5;">Are you sure you want to permanently delete this medicine record? This action is irreversible.</p>
+      </div>
+      <div class="modal-footer" style="background:transparent; border-top:none;">
+        <button class="btn btn-secondary" onclick="closeModal('medicineDeleteModal')">Cancel</button>
+        <button class="btn btn-danger" onclick="handleDeleteMedicine()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Medicine Detail View Modal -->
+  <div class="modal-overlay" id="medicineDetailModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Medicine Information Details</h3>
+        <button class="modal-close" onclick="closeModal('medicineDetailModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+      </div>
+      <div class="modal-body" id="medicineDetailContent">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('medicineDetailModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Supplier Modal -->
+  <div class="modal-overlay" id="supplierAddModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Supplier</h3>
+        <button class="modal-close" onclick="closeModal('supplierAddModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+      </div>
+      <form id="supplierAddForm" onsubmit="handleAddSupplier(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="sName">Company Name *</label>
+            <input type="text" class="form-control" id="sName" placeholder="e.g. Pfizer Inc." required>
+          </div>
+          <div class="form-group">
+            <label for="sContact">Contact Person Name</label>
+            <input type="text" class="form-control" id="sContact" placeholder="e.g. Dr. Sarah Jenkins">
+          </div>
+          <div class="form-group">
+            <label for="sEmail">Email Address</label>
+            <input type="email" class="form-control" id="sEmail" placeholder="e.g. info@supplier.com">
+          </div>
+          <div class="form-group">
+            <label for="sPhone">Phone Number</label>
+            <input type="text" class="form-control" id="sPhone" placeholder="e.g. +1 (555) 012-3456">
+          </div>
+          <div class="form-group">
+            <label for="sAddress">Office Address</label>
+            <textarea class="form-control" id="sAddress" rows="2" placeholder="e.g. 100 Corporate Blvd, New York, NY"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('supplierAddModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Supplier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Supplier Modal -->
+  <div class="modal-overlay" id="supplierEditModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Supplier Details</h3>
+        <button class="modal-close" onclick="closeModal('supplierEditModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+      </div>
+      <form id="supplierEditForm" onsubmit="handleEditSupplier(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="edit_sName">Company Name *</label>
+            <input type="text" class="form-control" id="edit_sName" required>
+          </div>
+          <div class="form-group">
+            <label for="edit_sContact">Contact Person Name</label>
+            <input type="text" class="form-control" id="edit_sContact">
+          </div>
+          <div class="form-group">
+            <label for="edit_sEmail">Email Address</label>
+            <input type="email" class="form-control" id="edit_sEmail">
+          </div>
+          <div class="form-group">
+            <label for="edit_sPhone">Phone Number</label>
+            <input type="text" class="form-control" id="edit_sPhone">
+          </div>
+          <div class="form-group">
+            <label for="edit_sAddress">Office Address</label>
+            <textarea class="form-control" id="edit_sAddress" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('supplierEditModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Supplier Confirmation Modal -->
+  <div class="modal-overlay" id="supplierDeleteModal">
+    <div class="modal-content" style="width: min(100%, 420px);">
+      <div class="modal-header" style="border-bottom:none;">
+        <h3 class="modal-title">Delete Supplier?</h3>
+        <button class="modal-close" onclick="closeModal('supplierDeleteModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+      </div>
+      <div class="modal-body" style="padding-top:0;">
+        <p style="font-size:0.95rem; color:var(--text-muted); line-height:1.5;">Are you sure you want to delete this supplier? This action will not remove their historical purchases, but they will be removed from the active vendor list.</p>
+      </div>
+      <div class="modal-footer" style="background:transparent; border-top:none;">
+        <button class="btn btn-secondary" onclick="closeModal('supplierDeleteModal')">Cancel</button>
+        <button class="btn btn-danger" onclick="handleDeleteSupplier()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supplier Detail Modal -->
+  <div class="modal-overlay" id="supplierDetailModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Supplier Information Details</h3>
+        <button class="modal-close" onclick="closeModal('supplierDetailModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+      </div>
+      <div class="modal-body" id="supplierDetailContent">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('supplierDetailModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Purchase Modal -->
+  <div class="modal-overlay" id="purchaseAddModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Record Purchase Order</h3>
+        <button class="modal-close" onclick="closeModal('purchaseAddModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+      </div>
+      <form id="purchaseAddForm" onsubmit="handleAddPurchase(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="pMedicine">Select Medicine *</label>
+            <select class="form-control" id="pMedicine" required>
+              <option value="">Select Medicine</option>
+              <!-- Loaded from database -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="pSupplier">Select Supplier *</label>
+            <select class="form-control" id="pSupplier" required>
+              <option value="">Select Supplier</option>
+              <!-- Loaded from database -->
+            </select>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="pQuantity">Quantity Purchased</label>
+              <input type="number" class="form-control" id="pQuantity" min="1" value="1" required>
+            </div>
+            <div class="form-group">
+              <label for="pCost">Cost per Unit ($)</label>
+              <input type="number" class="form-control" id="pCost" step="0.01" min="0" value="0.00" required>
+            </div>
+            <div class="form-group">
+              <label for="pDate">Purchase Date</label>
+              <input type="date" class="form-control" id="pDate" required>
+            </div>
+            <div class="form-group">
+              <label for="pStatus">Order Status</label>
+              <select class="form-control" id="pStatus">
+                <option value="Completed">Completed</option>
+                <option value="Pending">Pending</option>
+                <option value="Delayed">Delayed</option>
+              </select>
+            </div>
+          </div>
+          
+          <div style="background:#f8fafc; border: 1px solid var(--border-color); border-radius:var(--radius-sm); padding:16px; display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+            <span style="font-size:0.88rem; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Estimated Total Cost:</span>
+            <span style="font-size:1.4rem; font-weight:700; color:var(--primary-blue);" id="pTotalCostVal">$0.00</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('purchaseAddModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Purchase</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% endif %}
+
+  <!-- External Libraries CDNs -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Main JS Logic -->
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
 </body>
 </html>

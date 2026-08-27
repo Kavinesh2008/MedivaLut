@@ -149,7 +149,9 @@ def add_medicine():
 def update_medicine(med_id):
     data = request.json
     result = med_collection.update_one({"id": med_id}, {"$set": data})
-    return jsonify({"success": True}) if result.matched_count else jsonify({"error": "Medicine not found"}), 404
+    if result.matched_count:
+        return jsonify({"success": True})
+    return jsonify({"error": "Medicine not found"}), 404
 
 @app.route('/api/medicines/<med_id>', methods=['DELETE'])
 @login_required
@@ -170,6 +172,23 @@ def add_supplier():
     data['id'] = str(uuid.uuid4())[:8]
     sup_collection.insert_one(data)
     return jsonify({"success": True}), 201
+
+@app.route('/api/suppliers/<sup_id>', methods=['PUT'])
+@login_required
+def update_supplier(sup_id):
+    data = request.json
+    result = sup_collection.update_one({"id": sup_id}, {"$set": data})
+    if result.matched_count:
+        return jsonify({"success": True})
+    return jsonify({"error": "Supplier not found"}), 404
+
+@app.route('/api/suppliers/<sup_id>', methods=['DELETE'])
+@login_required
+def delete_supplier(sup_id):
+    result = sup_collection.delete_one({"id": sup_id})
+    if result.deleted_count:
+        return jsonify({"success": True})
+    return jsonify({"error": "Supplier not found"}), 404
 
 # Purchase APIs
 @app.route('/api/purchases', methods=['GET'])
