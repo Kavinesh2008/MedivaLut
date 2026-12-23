@@ -1,4 +1,6 @@
 import os
+import csv
+from threading import Lock
 from functools import wraps
 
 from flask import Flask, request, jsonify, render_template, session, redirect, url_for
@@ -60,9 +62,48 @@ db = client["medivault"]
 med_collection = db["medicines"]
 sup_collection = db["suppliers"]
 purchase_collection = db["purchases"]
+sample_seed_lock = Lock()
 
 def get_all_medicines():
-    return list(med_collection.find({}, {"_id": 0}))
+    medicines = list(med_collection.find({}, {"_id": 0}))
+    if medicines:
+        return medicines
+
+    # The CSV is a sample dataset, while the UI reads from MongoDB. Seed the
+    # three showcased records on first use so a fresh install is not blank.
+    with sample_seed_lock:
+        medicines = list(med_collection.find({}, {"_id": 0}))
+        if medicines:
+            return medicines
+        dataset_path = os.path.join(os.path.dirname(__file__), 'data', 'datasets.csv')
+        sample_ids = {'MED501', 'MED502', 'MED503'}
+        with open(dataset_path, newline='', encoding='utf-8-sig') as dataset_file:
+            samples = []
+            for row in csv.DictReader(dataset_file):
+                if row.get('Medicine_ID') not in sample_ids:
+                    continue
+                samples.append({
+                    'id': row['Medicine_ID'],
+                    'name': row['Medicine_Name'],
+                    'generic_name': row['Generic_Name'],
+                    'category': row['Category'],
+                    'dosage': row['Dosage'],
+                    'manufacturer': row['Manufacturer'],
+                    'batch_number': row['Batch_Number'],
+                    'quantity': int(row['Stock_Quantity']),
+                    'min_stock': int(row['Minimum_Stock']),
+                    'expiry_date': row['Expiry_Date'],
+                    'purchase_date': row['Purchase_Date'],
+                    'cost_per_unit': float(row['Unit_Price']),
+                    'supplier': row['Supplier'],
+                    'location': row['Storage_Location'],
+                    'status': row['Status'],
+                })
+
+        if samples:
+            med_collection.insert_many(samples)
+            return samples
+        return medicines
 
 def get_alerts():
     medicines = get_all_medicines()
