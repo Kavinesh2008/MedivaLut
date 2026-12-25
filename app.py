@@ -63,24 +63,29 @@ med_collection = db["medicines"]
 sup_collection = db["suppliers"]
 purchase_collection = db["purchases"]
 sample_seed_lock = Lock()
+SAMPLE_MEDICINE_IDS = {f'MED{i}' for i in range(501, 511)}
+_samples_seeded = False
 
-def get_all_medicines():
-    medicines = list(med_collection.find({}, {"_id": 0}))
-    if medicines:
-        return medicines
 
-    # The CSV is a sample dataset, while the UI reads from MongoDB. Seed the
-    # three showcased records on first use so a fresh install is not blank.
+def seed_sample_medicines():
+    """Insert missing sample medicines from data/datasets.csv without overwriting existing records."""
+    global _samples_seeded
     with sample_seed_lock:
-        medicines = list(med_collection.find({}, {"_id": 0}))
-        if medicines:
-            return medicines
+        if _samples_seeded:
+            return 0
+        existing_ids = set(
+            med_collection.distinct('id', {'id': {'$in': list(SAMPLE_MEDICINE_IDS)}})
+        )
+        missing_ids = SAMPLE_MEDICINE_IDS - existing_ids
+        if not missing_ids:
+            _samples_seeded = True
+            return 0
+
         dataset_path = os.path.join(os.path.dirname(__file__), 'data', 'datasets.csv')
-        sample_ids = {'MED501', 'MED502', 'MED503'}
+        samples = []
         with open(dataset_path, newline='', encoding='utf-8-sig') as dataset_file:
-            samples = []
             for row in csv.DictReader(dataset_file):
-                if row.get('Medicine_ID') not in sample_ids:
+                if row.get('Medicine_ID') not in missing_ids:
                     continue
                 samples.append({
                     'id': row['Medicine_ID'],
@@ -100,10 +105,17 @@ def get_all_medicines():
                     'status': row['Status'],
                 })
 
+        inserted_count = 0
         if samples:
             med_collection.insert_many(samples)
-            return samples
-        return medicines
+            inserted_count = len(samples)
+        _samples_seeded = True
+        return inserted_count
+
+
+def get_all_medicines():
+    seed_sample_medicines()
+    return list(med_collection.find({}, {"_id": 0}))
 
 def get_alerts():
     medicines = get_all_medicines()

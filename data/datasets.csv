@@ -502,3 +502,10 @@ MED500,Ibuprofen,Ibuprofen,Tablet,250 mg,Cipla,B4838,340,50,2027-05-21,2025-05-3
 MED501,Amoxicillin,Amoxicillin,Tablet,500 mg,Cipla,B7421,180,40,2027-11-30,2026-10-14,12.50,HealthPlus,A2,Active
 MED502,Metformin,Metformin,Tablet,500 mg,Sun Pharma,B3186,95,50,2027-08-15,2026-11-02,8.75,MediSupply,B1,Active
 MED503,Salbutamol,Salbutamol,Inhaler,100 mcg,GlaxoSmithKline,B9054,32,15,2027-06-20,2026-09-18,145.00,Prime Medics,Cold Storage,Active
+MED504,Paracetamol,Acetaminophen,Tablet,650 mg,Mankind,B4108,240,60,2028-02-28,2026-10-20,3.50,ABC Pharma,A1,Active
+MED505,Omeprazole,Omeprazole,Capsule,20 mg,Dr. Reddy's,B5239,22,40,2027-10-12,2026-08-15,11.20,LifeCare,B2,Active
+MED506,Cetirizine,Cetirizine,Syrup,5 mg/5 ml,Alkem,B6341,65,25,2027-09-30,2026-11-10,48.00,MediSupply,C2,Active
+MED507,Insulin Glargine,Insulin Glargine,Injection,100 IU/ml,Abbott,B7812,12,25,2027-01-12,2026-07-05,425.00,Prime Medics,Cold Storage,Active
+MED508,Betamethasone,Betamethasone,Ointment,0.05%,Torrent,B8425,45,20,2027-01-18,2026-06-22,62.50,HealthPlus,C1,Active
+MED509,Azithromycin,Azithromycin,Capsule,250 mg,Lupin,B9153,18,35,2027-07-25,2026-09-12,19.80,ABC Pharma,A2,Active
+MED510,Pantoprazole,Pantoprazole,Injection,40 mg,Cipla,B9640,80,30,2028-04-15,2026-11-28,75.00,LifeCare,B1,Active
