@@ -804,11 +804,66 @@ function renderMedicines() {
   document.getElementById('medStatLowStock').textContent = lowStockCount;
   document.getElementById('medStatExpired').textContent = expiredCount;
 
-  // Populate Add/Edit Supplier Selects
+  // Populate Add/Edit Supplier Selects and Category Filter
   populateSupplierDropdowns();
+  populateCategoryFilter();
 
   // Load table content
   renderMedicinesTable();
+}
+
+function populateCategoryFilter() {
+  const select = document.getElementById('medCategoryFilter');
+  if (!select) return;
+
+  const defaultCategories = ['Tablet', 'Capsule', 'Syrup', 'Injection', 'Ointment'];
+  const seen = new Set();
+  const categories = [];
+
+  defaultCategories.forEach(cat => {
+    const key = cat.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      categories.push(cat);
+    }
+  });
+
+  const extraCategories = [];
+  State.data.medicines.forEach(m => {
+    const cat = (m.category || '').trim();
+    const key = cat.toLowerCase();
+    if (cat && !seen.has(key)) {
+      seen.add(key);
+      extraCategories.push(cat);
+    }
+  });
+  extraCategories.sort((a, b) => a.localeCompare(b));
+  categories.push(...extraCategories);
+
+  const currentValue = State.filters.medicines.category;
+  select.innerHTML = '';
+
+  const allOption = document.createElement('option');
+  allOption.value = '';
+  allOption.textContent = 'All Categories';
+  select.appendChild(allOption);
+
+  categories.forEach(cat => {
+    const option = document.createElement('option');
+    option.value = cat;
+    option.textContent = cat;
+    select.appendChild(option);
+  });
+
+  const matchesCurrent = currentValue && categories.some(c => c.toLowerCase() === currentValue.toLowerCase());
+  if (matchesCurrent) {
+    const matched = categories.find(c => c.toLowerCase() === currentValue.toLowerCase());
+    select.value = matched;
+    State.filters.medicines.category = matched;
+  } else {
+    select.value = '';
+    State.filters.medicines.category = '';
+  }
 }
 
 function populateSupplierDropdowns() {
