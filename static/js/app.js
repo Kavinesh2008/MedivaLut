@@ -14,7 +14,7 @@ const State = {
     alerts: []
   },
   filters: {
-    medicines: { search: '', category: '', status: '', page: 1, sortBy: 'name', sortOrder: 'asc' },
+    medicines: { search: '', category: '', status: '', page: 1, sortBy: '', sortOrder: 'asc' },
     suppliers: { search: '', page: 1 },
     purchases: { search: '', status: '', page: 1 },
     alerts: { tab: 'all', page: 1 },
@@ -345,6 +345,32 @@ function setupEventListeners() {
     medStatFilter.addEventListener('change', (e) => {
       State.filters.medicines.status = e.target.value;
       State.filters.medicines.page = 1;
+      renderMedicinesTable();
+    });
+  }
+
+  const medSortFilter = document.getElementById('medSortFilter');
+  if (medSortFilter) {
+    medSortFilter.addEventListener('change', (e) => {
+      const value = e.target.value;
+      const f = State.filters.medicines;
+      if (value === 'name_asc') {
+        f.sortBy = 'name';
+        f.sortOrder = 'asc';
+      } else if (value === 'qty_asc') {
+        f.sortBy = 'quantity';
+        f.sortOrder = 'asc';
+      } else if (value === 'qty_desc') {
+        f.sortBy = 'quantity';
+        f.sortOrder = 'desc';
+      } else if (value === 'expiry_asc') {
+        f.sortBy = 'expiry_date';
+        f.sortOrder = 'asc';
+      } else {
+        f.sortBy = '';
+        f.sortOrder = 'asc';
+      }
+      f.page = 1;
       renderMedicinesTable();
     });
   }
@@ -918,22 +944,38 @@ function renderMedicinesTable() {
   }
 
   // Sorting
-  list.sort((a, b) => {
-    let valA = a[f.sortBy] || '';
-    let valB = b[f.sortBy] || '';
-    
-    if (f.sortBy === 'quantity' || f.sortBy === 'min_stock' || f.sortBy === 'cost_per_unit') {
-      valA = parseFloat(valA) || 0;
-      valB = parseFloat(valB) || 0;
-    } else {
-      valA = valA.toString().toLowerCase();
-      valB = valB.toString().toLowerCase();
-    }
+  if (f.sortBy) {
+    list.sort((a, b) => {
+      if (f.sortBy === 'expiry_date') {
+        const parseExpiry = (raw) => {
+          if (!raw) return null;
+          const ts = Date.parse(raw);
+          return Number.isNaN(ts) ? null : ts;
+        };
+        const dateA = parseExpiry(a.expiry_date || a.expiry);
+        const dateB = parseExpiry(b.expiry_date || b.expiry);
+        if (dateA === null && dateB === null) return 0;
+        if (dateA === null) return 1;
+        if (dateB === null) return -1;
+        return f.sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+      }
 
-    if (valA < valB) return f.sortOrder === 'asc' ? -1 : 1;
-    if (valA > valB) return f.sortOrder === 'asc' ? 1 : -1;
-    return 0;
-  });
+      let valA = a[f.sortBy] ?? '';
+      let valB = b[f.sortBy] ?? '';
+      
+      if (f.sortBy === 'quantity' || f.sortBy === 'min_stock' || f.sortBy === 'cost_per_unit') {
+        valA = parseFloat(valA) || 0;
+        valB = parseFloat(valB) || 0;
+      } else {
+        valA = valA.toString().toLowerCase();
+        valB = valB.toString().toLowerCase();
+      }
+
+      if (valA < valB) return f.sortOrder === 'asc' ? -1 : 1;
+      if (valA > valB) return f.sortOrder === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
 
   // Pagination
   const totalCount = list.length;
@@ -1037,6 +1079,20 @@ function sortMedicines(field) {
     f.sortBy = field;
     f.sortOrder = 'asc';
   }
+
+  const sortSelect = document.getElementById('medSortFilter');
+  if (sortSelect) {
+    const key = `${f.sortBy}_${f.sortOrder}`;
+    const map = {
+      name_asc: 'name_asc',
+      quantity_asc: 'qty_asc',
+      quantity_desc: 'qty_desc',
+      expiry_date_asc: 'expiry_asc'
+    };
+    sortSelect.value = map[key] || '';
+  }
+
+  f.page = 1;
   renderMedicinesTable();
 }
 

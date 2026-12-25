@@ -384,10 +384,15 @@
                   <option value="expired">Expired</option>
                 </select>
               </div>
-              <button class="btn btn-secondary" onclick="sortMedicines('expiry_date')">
-                <i data-lucide="sort-asc" style="width:16px;height:16px;"></i>
-                <span>Sort Expiry</span>
-              </button>
+              <div>
+                <select class="form-control" id="medSortFilter" aria-label="Sort medicines">
+                  <option value="">Default Sort</option>
+                  <option value="name_asc">Name (A-Z)</option>
+                  <option value="qty_asc">Stock Qty (Low to High)</option>
+                  <option value="qty_desc">Stock Qty (High to Low)</option>
+                  <option value="expiry_asc">Expiry Date (Earliest First)</option>
+                </select>
+              </div>
               <button class="btn btn-secondary" onclick="exportReport()">
                 <i data-lucide="download" style="width:16px;height:16px;"></i>
                 <span>Export</span>
