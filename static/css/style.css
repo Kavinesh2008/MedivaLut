@@ -144,6 +144,26 @@ button, input, select, textarea {
   box-shadow: 0 0 0 3px rgba(10, 82, 198, 0.15);
 }
 
+.form-control.is-invalid {
+  border-color: var(--danger);
+}
+
+.form-control.is-invalid:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.field-error {
+  display: none;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--danger-text);
+}
+
+.field-error.visible {
+  display: block;
+}
+
 .auth-card button {
   width: 100%;
   margin-top: 10px;

@@ -183,6 +183,51 @@ def logout():
     session.clear()
     return redirect(url_for('home'))
 
+def validate_medicine_payload(data):
+    """Validate medicine create/update payloads and return a field->message error dict."""
+    errors = {}
+    if not isinstance(data, dict):
+        return {'_form': 'Invalid medicine payload.'}
+
+    name = str(data.get('name', '')).strip()
+    if not name:
+        errors['name'] = 'Medicine name is required.'
+
+    category = str(data.get('category', '')).strip()
+    if not category:
+        errors['category'] = 'Please select a category.'
+
+    raw_quantity = data.get('quantity')
+    if isinstance(raw_quantity, bool) or raw_quantity is None or str(raw_quantity).strip() == '':
+        errors['quantity'] = 'Quantity must be a non-negative number.'
+    else:
+        try:
+            quantity = float(raw_quantity)
+            if quantity < 0 or quantity != quantity or quantity == float('inf'):
+                errors['quantity'] = 'Quantity must be a non-negative number.'
+        except (TypeError, ValueError):
+            errors['quantity'] = 'Quantity must be a non-negative number.'
+
+    raw_cost = data.get('cost_per_unit')
+    if isinstance(raw_cost, bool) or raw_cost is None or str(raw_cost).strip() == '':
+        errors['cost_per_unit'] = 'Price must be a valid positive number.'
+    else:
+        try:
+            cost = float(raw_cost)
+            if cost <= 0 or cost != cost or cost == float('inf'):
+                errors['cost_per_unit'] = 'Price must be a valid positive number.'
+        except (TypeError, ValueError):
+            errors['cost_per_unit'] = 'Price must be a valid positive number.'
+
+    expiry_date = str(data.get('expiry_date', '')).strip()
+    try:
+        datetime.strptime(expiry_date, '%Y-%m-%d')
+    except ValueError:
+        errors['expiry_date'] = 'Please enter a valid expiry date.'
+
+    return errors
+
+
 # Medicines APIs
 @app.route('/api/medicines', methods=['GET'])
 @login_required
@@ -192,15 +237,21 @@ def get_medicines():
 @app.route('/api/medicines', methods=['POST'])
 @login_required
 def add_medicine():
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    errors = validate_medicine_payload(data)
+    if errors:
+        return jsonify({"error": "Validation failed", "fields": errors}), 400
     data['id'] = str(uuid.uuid4())[:8]
-    med_collection.insert_one(data)
+    med_collection.insert_one(data.copy())
     return jsonify({"success": True, "medicine": data}), 201
 
 @app.route('/api/medicines/<med_id>', methods=['PUT'])
 @login_required
 def update_medicine(med_id):
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    errors = validate_medicine_payload(data)
+    if errors:
+        return jsonify({"error": "Validation failed", "fields": errors}), 400
     result = med_collection.update_one({"id": med_id}, {"$set": data})
     if result.matched_count:
         return jsonify({"success": True})

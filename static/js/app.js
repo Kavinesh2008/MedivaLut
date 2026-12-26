@@ -375,6 +375,18 @@ function setupEventListeners() {
     });
   }
 
+  // Clear inline validation errors as the user edits Add/Edit Medicine fields
+  ['', 'edit_'].forEach(prefix => {
+    VALIDATED_MEDICINE_FIELDS.forEach(field => {
+      const id = `${prefix}${field}`;
+      const el = document.getElementById(id);
+      if (el) {
+        const eventType = el.tagName === 'SELECT' ? 'change' : 'input';
+        el.addEventListener(eventType, () => clearMedicineFieldError(id));
+      }
+    });
+  });
+
   // Suppliers UI inputs
   const supSearch = document.getElementById('supSearchInput');
   if (supSearch) {
@@ -1265,6 +1277,93 @@ function viewMedicineDetailsById(alertId) {
   }
 }
 
+const VALIDATED_MEDICINE_FIELDS = ['mName', 'mCategory', 'mQuantity', 'mCost', 'mExpiry'];
+
+function clearMedicineFieldError(fieldId) {
+  const input = document.getElementById(fieldId);
+  const errorEl = document.getElementById(`err_${fieldId}`);
+  if (input) input.classList.remove('is-invalid');
+  if (errorEl) {
+    errorEl.textContent = '';
+    errorEl.classList.remove('visible');
+  }
+}
+
+function setMedicineFieldError(fieldId, message) {
+  const input = document.getElementById(fieldId);
+  const errorEl = document.getElementById(`err_${fieldId}`);
+  if (input) input.classList.add('is-invalid');
+  if (errorEl) {
+    errorEl.textContent = message;
+    errorEl.classList.add('visible');
+  }
+}
+
+function clearMedicineFormErrors(prefix = '') {
+  VALIDATED_MEDICINE_FIELDS.forEach(field => clearMedicineFieldError(`${prefix}${field}`));
+}
+
+function isValidCalendarDate(dateStr) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function validateMedicineForm(prefix = '') {
+  clearMedicineFormErrors(prefix);
+
+  const nameId = `${prefix}mName`;
+  const categoryId = `${prefix}mCategory`;
+  const quantityId = `${prefix}mQuantity`;
+  const costId = `${prefix}mCost`;
+  const expiryId = `${prefix}mExpiry`;
+
+  const nameVal = document.getElementById(nameId).value.trim();
+  const categoryVal = document.getElementById(categoryId).value.trim();
+  const quantityRaw = document.getElementById(quantityId).value.trim();
+  const costRaw = document.getElementById(costId).value.trim();
+  const expiryVal = document.getElementById(expiryId).value.trim();
+
+  const errors = [];
+
+  if (!nameVal) {
+    errors.push([nameId, 'Medicine name is required.']);
+  }
+
+  if (!categoryVal) {
+    errors.push([categoryId, 'Please select a category.']);
+  }
+
+  const quantityNum = Number(quantityRaw);
+  if (quantityRaw === '' || !Number.isFinite(quantityNum) || quantityNum < 0) {
+    errors.push([quantityId, 'Quantity must be a non-negative number.']);
+  }
+
+  const costNum = Number(costRaw);
+  if (costRaw === '' || !Number.isFinite(costNum) || costNum <= 0) {
+    errors.push([costId, 'Price must be a valid positive number.']);
+  }
+
+  if (!expiryVal || !isValidCalendarDate(expiryVal)) {
+    errors.push([expiryId, 'Please enter a valid expiry date.']);
+  }
+
+  errors.forEach(([fieldId, msg]) => setMedicineFieldError(fieldId, msg));
+
+  if (errors.length > 0) {
+    const firstInput = document.getElementById(errors[0][0]);
+    if (firstInput) firstInput.focus();
+    return false;
+  }
+
+  return true;
+}
+
 // Add Medicine Action
 async function handleAddMedicine(e) {
   if (e) e.preventDefault();
@@ -1274,22 +1373,22 @@ async function handleAddMedicine(e) {
     return;
   }
 
+  if (!validateMedicineForm('')) return;
+
   const data = {
     name: document.getElementById('mName').value.trim(),
     generic_name: document.getElementById('mGenericName').value.trim(),
-    category: document.getElementById('mCategory').value,
+    category: document.getElementById('mCategory').value.trim(),
     dosage: document.getElementById('mDosage').value.trim(),
     manufacturer: document.getElementById('mManufacturer').value.trim(),
     batch_number: document.getElementById('mBatchNumber').value.trim(),
-    quantity: parseInt(document.getElementById('mQuantity').value) || 0,
-    min_stock: parseInt(document.getElementById('mMinStock').value) || 50,
-    expiry_date: document.getElementById('mExpiry').value,
-    cost_per_unit: parseFloat(document.getElementById('mCost').value) || 0.0,
+    quantity: Number(document.getElementById('mQuantity').value),
+    min_stock: document.getElementById('mMinStock').value.trim() === '' ? 50 : Number(document.getElementById('mMinStock').value),
+    expiry_date: document.getElementById('mExpiry').value.trim(),
+    cost_per_unit: Number(document.getElementById('mCost').value),
     supplier: document.getElementById('mSupplier').value,
     location: document.getElementById('mLocation').value.trim()
   };
-
-  if (!data.name) return alert('Medicine Name is required.');
 
   showGlobalSpinner(true);
   const result = await fetchApi('/api/medicines', {
@@ -1301,6 +1400,7 @@ async function handleAddMedicine(e) {
     closeModal('medicineAddModal');
     // Clear Form
     document.getElementById('medicineAddForm').reset();
+    clearMedicineFormErrors('');
     await refreshAllData();
     setPage('medicines');
   } else {
@@ -1321,18 +1421,26 @@ function openEditMedicineModal(id) {
   if (!m) return;
 
   activeEditMedicineId = id;
+  clearMedicineFormErrors('edit_');
   
   // Set fields
   document.getElementById('edit_mName').value = m.name || '';
   document.getElementById('edit_mGenericName').value = m.generic_name || '';
-  document.getElementById('edit_mCategory').value = m.category || 'Tablet';
+  const editCategorySelect = document.getElementById('edit_mCategory');
+  if (m.category && ![...editCategorySelect.options].some(o => o.value === m.category)) {
+    const opt = document.createElement('option');
+    opt.value = m.category;
+    opt.textContent = m.category;
+    editCategorySelect.appendChild(opt);
+  }
+  editCategorySelect.value = m.category || '';
   document.getElementById('edit_mDosage').value = m.dosage || '';
   document.getElementById('edit_mManufacturer').value = m.manufacturer || '';
   document.getElementById('edit_mBatchNumber').value = m.batch_number || '';
-  document.getElementById('edit_mQuantity').value = m.quantity || 0;
-  document.getElementById('edit_mMinStock').value = m.min_stock || 100;
+  document.getElementById('edit_mQuantity').value = m.quantity ?? 0;
+  document.getElementById('edit_mMinStock').value = m.min_stock ?? 100;
   document.getElementById('edit_mExpiry').value = m.expiry_date || m.expiry || '';
-  document.getElementById('edit_mCost').value = m.cost_per_unit || 0;
+  document.getElementById('edit_mCost').value = m.cost_per_unit ?? '';
   document.getElementById('edit_mSupplier').value = m.supplier || '';
   document.getElementById('edit_mLocation').value = m.location || '';
 
@@ -1348,19 +1456,20 @@ async function handleEditMedicine(e) {
   }
 
   if (!activeEditMedicineId) return;
+  if (!validateMedicineForm('edit_')) return;
 
   const data = {
     name: document.getElementById('edit_mName').value.trim(),
     generic_name: document.getElementById('edit_mGenericName').value.trim(),
-    category: document.getElementById('edit_mCategory').value,
+    category: document.getElementById('edit_mCategory').value.trim(),
     dosage: document.getElementById('edit_mDosage').value.trim(),
     manufacturer: document.getElementById('edit_mManufacturer').value.trim(),
     batch_number: document.getElementById('edit_mBatchNumber').value.trim(),
-    quantity: parseInt(document.getElementById('edit_mQuantity').value) || 0,
-    min_stock: parseInt(document.getElementById('edit_mMinStock').value) || 100,
-    expiry_date: document.getElementById('edit_mExpiry').value,
-    expiry: document.getElementById('edit_mExpiry').value, // compatibility
-    cost_per_unit: parseFloat(document.getElementById('edit_mCost').value) || 0.0,
+    quantity: Number(document.getElementById('edit_mQuantity').value),
+    min_stock: document.getElementById('edit_mMinStock').value.trim() === '' ? 100 : Number(document.getElementById('edit_mMinStock').value),
+    expiry_date: document.getElementById('edit_mExpiry').value.trim(),
+    expiry: document.getElementById('edit_mExpiry').value.trim(), // compatibility
+    cost_per_unit: Number(document.getElementById('edit_mCost').value),
     supplier: document.getElementById('edit_mSupplier').value,
     location: document.getElementById('edit_mLocation').value.trim()
   };
@@ -1374,6 +1483,7 @@ async function handleEditMedicine(e) {
   if (result && result.success) {
     closeModal('medicineEditModal');
     activeEditMedicineId = null;
+    clearMedicineFormErrors('edit_');
     await refreshAllData();
     renderMedicines();
   } else {

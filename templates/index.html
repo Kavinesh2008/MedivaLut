@@ -1005,26 +1005,29 @@
         <h3 class="modal-title">Add New Medicine</h3>
         <button class="modal-close" onclick="closeModal('medicineAddModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
       </div>
-      <form id="medicineAddForm" onsubmit="handleAddMedicine(event)">
+      <form id="medicineAddForm" onsubmit="handleAddMedicine(event)" novalidate>
         <div class="modal-body">
           <div class="form-grid-2">
             <div class="form-group span-2">
               <label for="mName">Medicine Name *</label>
               <input type="text" class="form-control" id="mName" placeholder="e.g. Paracetamol" required>
+              <small class="field-error" id="err_mName" role="alert"></small>
             </div>
             <div class="form-group">
               <label for="mGenericName">Generic Name</label>
               <input type="text" class="form-control" id="mGenericName" placeholder="e.g. Acetaminophen">
             </div>
             <div class="form-group">
-              <label for="mCategory">Category</label>
-              <select class="form-control" id="mCategory">
+              <label for="mCategory">Category *</label>
+              <select class="form-control" id="mCategory" required>
+                <option value="">Select Category</option>
                 <option value="Tablet">Tablet</option>
                 <option value="Capsule">Capsule</option>
                 <option value="Syrup">Syrup</option>
                 <option value="Injection">Injection</option>
                 <option value="Ointment">Ointment</option>
               </select>
+              <small class="field-error" id="err_mCategory" role="alert"></small>
             </div>
             <div class="form-group">
               <label for="mDosage">Dosage</label>
@@ -1043,24 +1046,27 @@
               <input type="text" class="form-control" id="mLocation" placeholder="e.g. Shelf A1">
             </div>
             <div class="form-group">
-              <label for="mQuantity">Stock Quantity</label>
-              <input type="number" class="form-control" id="mQuantity" placeholder="100" min="0" value="100">
+              <label for="mQuantity">Stock Quantity *</label>
+              <input type="number" class="form-control" id="mQuantity" placeholder="100" min="0" value="100" required>
+              <small class="field-error" id="err_mQuantity" role="alert"></small>
             </div>
             <div class="form-group">
               <label for="mMinStock">Minimum Stock Limit</label>
               <input type="number" class="form-control" id="mMinStock" placeholder="50" min="0" value="50">
             </div>
             <div class="form-group">
-              <label for="mCost">Unit Cost Price ($)</label>
-              <input type="number" class="form-control" id="mCost" step="0.01" min="0" value="0.00">
+              <label for="mCost">Unit Cost Price ($) *</label>
+              <input type="number" class="form-control" id="mCost" step="0.01" min="0.01" value="0.00" required>
+              <small class="field-error" id="err_mCost" role="alert"></small>
             </div>
             <div class="form-group">
-              <label for="mExpiry">Expiry Date</label>
-              <input type="date" class="form-control" id="mExpiry">
+              <label for="mExpiry">Expiry Date *</label>
+              <input type="date" class="form-control" id="mExpiry" required>
+              <small class="field-error" id="err_mExpiry" role="alert"></small>
             </div>
             <div class="form-group span-2">
               <label for="mSupplier">Supplier</label>
-              <select class="form-control" id="mSupplier" required>
+              <select class="form-control" id="mSupplier">
                 <option value="">Select Supplier</option>
                 <!-- Loaded from database -->
               </select>
@@ -1082,26 +1088,29 @@
         <h3 class="modal-title">Edit Medicine</h3>
         <button class="modal-close" onclick="closeModal('medicineEditModal')"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
       </div>
-      <form id="medicineEditForm" onsubmit="handleEditMedicine(event)">
+      <form id="medicineEditForm" onsubmit="handleEditMedicine(event)" novalidate>
         <div class="modal-body">
           <div class="form-grid-2">
             <div class="form-group span-2">
               <label for="edit_mName">Medicine Name *</label>
               <input type="text" class="form-control" id="edit_mName" required>
+              <small class="field-error" id="err_edit_mName" role="alert"></small>
             </div>
             <div class="form-group">
               <label for="edit_mGenericName">Generic Name</label>
               <input type="text" class="form-control" id="edit_mGenericName">
             </div>
             <div class="form-group">
-              <label for="edit_mCategory">Category</label>
-              <select class="form-control" id="edit_mCategory">
+              <label for="edit_mCategory">Category *</label>
+              <select class="form-control" id="edit_mCategory" required>
+                <option value="">Select Category</option>
                 <option value="Tablet">Tablet</option>
                 <option value="Capsule">Capsule</option>
                 <option value="Syrup">Syrup</option>
                 <option value="Injection">Injection</option>
                 <option value="Ointment">Ointment</option>
               </select>
+              <small class="field-error" id="err_edit_mCategory" role="alert"></small>
             </div>
             <div class="form-group">
               <label for="edit_mDosage">Dosage</label>
@@ -1120,24 +1129,27 @@
               <input type="text" class="form-control" id="edit_mLocation">
             </div>
             <div class="form-group">
-              <label for="edit_mQuantity">Stock Quantity</label>
-              <input type="number" class="form-control" id="edit_mQuantity" min="0">
+              <label for="edit_mQuantity">Stock Quantity *</label>
+              <input type="number" class="form-control" id="edit_mQuantity" min="0" required>
+              <small class="field-error" id="err_edit_mQuantity" role="alert"></small>
             </div>
             <div class="form-group">
               <label for="edit_mMinStock">Minimum Stock Limit</label>
               <input type="number" class="form-control" id="edit_mMinStock" min="0">
             </div>
             <div class="form-group">
-              <label for="edit_mCost">Unit Cost Price ($)</label>
-              <input type="number" class="form-control" id="edit_mCost" step="0.01" min="0">
+              <label for="edit_mCost">Unit Cost Price ($) *</label>
+              <input type="number" class="form-control" id="edit_mCost" step="0.01" min="0.01" required>
+              <small class="field-error" id="err_edit_mCost" role="alert"></small>
             </div>
             <div class="form-group">
-              <label for="edit_mExpiry">Expiry Date</label>
-              <input type="date" class="form-control" id="edit_mExpiry">
+              <label for="edit_mExpiry">Expiry Date *</label>
+              <input type="date" class="form-control" id="edit_mExpiry" required>
+              <small class="field-error" id="err_edit_mExpiry" role="alert"></small>
             </div>
             <div class="form-group span-2">
               <label for="edit_mSupplier">Supplier</label>
-              <select class="form-control" id="edit_mSupplier" required>
+              <select class="form-control" id="edit_mSupplier">
                 <!-- Loaded from database -->
               </select>
             </div>
