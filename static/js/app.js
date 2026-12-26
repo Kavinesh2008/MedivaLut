@@ -988,13 +988,22 @@ function renderMedicinesTable() {
 
   // Render Table
   if (pageList.length === 0) {
+    const searchQuery = f.search.trim();
+    const emptyDesc = searchQuery
+      ? `No results matched "${escapeHtml(searchQuery)}". Try a different search or adjust your filters.`
+      : 'Try clearing filters or search query to find your items.';
+    const clearSearchBtn = searchQuery
+      ? `<button type="button" class="btn btn-secondary" onclick="clearMedicineSearch()">Clear Search</button>`
+      : '';
+
     tbody.innerHTML = `
       <tr>
         <td colspan="8">
           <div class="empty-state">
-            <i data-lucide="package-x" style="width:40px;height:40px;color:var(--text-light);"></i>
+            <i data-lucide="search-x" style="width:40px;height:40px;color:var(--text-light);"></i>
             <div class="state-title">No medicines found</div>
-            <div class="state-desc">Try clearing filters or search query to find your items.</div>
+            <div class="state-desc">${emptyDesc}</div>
+            ${clearSearchBtn}
           </div>
         </td>
       </tr>
@@ -1069,6 +1078,23 @@ function renderMedicinesTable() {
   });
 
   lucide.createIcons();
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function clearMedicineSearch() {
+  State.filters.medicines.search = '';
+  State.filters.medicines.page = 1;
+  const medSearch = document.getElementById('medSearchInput');
+  if (medSearch) {
+    medSearch.value = '';
+    medSearch.focus();
+  }
+  renderMedicinesTable();
 }
 
 function sortMedicines(field) {
