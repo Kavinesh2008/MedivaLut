@@ -156,17 +156,24 @@ def get_alerts():
 
 @app.route('/')
 def home():
+    if not session.get('logged_in'):
+        return render_template('landing.html')
     return render_template(
         'index.html',
-        logged_in=session.get('logged_in', False),
+        logged_in=True,
         username=session.get('username'),
         role=session.get('role'),
         modules=ROLE_MODULES.get(session.get('role'), set()),
     )
 
 
-@app.route('/login', methods=['POST'])
+@app.route('/login', methods=['GET', 'POST'])
 def login():
+    if request.method == 'GET':
+        if session.get('logged_in'):
+            return redirect(url_for('home'))
+        return render_template('index.html', logged_in=False)
+
     data = request.get_json(silent=True) or request.form
     for role, credentials in USERS.items():
         if data.get('username') == credentials['username'] and data.get('password') == credentials['password']:

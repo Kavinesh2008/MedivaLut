@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediVault — Intelligent Medicine Inventory Management System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="landing-body">
+
+  <!-- Navbar -->
+  <header class="landing-navbar">
+    <div class="landing-container landing-nav-inner">
+      <a href="{{ url_for('home') }}" class="landing-brand">
+        <span class="landing-brand-icon">
+          <i data-lucide="shield-check" style="width:20px;height:20px;"></i>
+        </span>
+        <span class="landing-brand-text">MediVault</span>
+      </a>
+
+      <nav class="landing-nav-links" aria-label="Primary navigation">
+        <a href="#features" class="landing-nav-link">Features</a>
+        <a href="#about" class="landing-nav-link">About</a>
+        <a href="{{ url_for('login') }}" class="btn btn-primary landing-nav-cta">
+          <i data-lucide="log-in" style="width:16px;height:16px;"></i>
+          <span>Login</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="landing-hero">
+      <div class="landing-container landing-hero-grid">
+        <div class="landing-hero-content">
+          <span class="landing-eyebrow">
+            <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
+            Intelligent Medicine Inventory Management System
+          </span>
+          <h1 class="landing-hero-title">
+            Smarter Medicine Inventory for Modern Healthcare
+          </h1>
+          <p class="landing-hero-desc">
+            Track stock levels, prevent expirations, manage suppliers, and make informed procurement decisions from one centralized, real-time dashboard.
+          </p>
+          <div class="landing-hero-actions">
+            <a href="{{ url_for('login') }}" class="btn btn-primary landing-btn-lg">
+              <span>Get Started</span>
+              <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+            </a>
+            <a href="#features" class="btn btn-secondary landing-btn-lg">
+              <span>Learn More</span>
+            </a>
+          </div>
+          <div class="landing-hero-meta">
+            <span class="landing-meta-item">
+              <i data-lucide="check-circle-2" style="width:16px;height:16px;"></i>
+              Real-time alerts
+            </span>
+            <span class="landing-meta-item">
+              <i data-lucide="check-circle-2" style="width:16px;height:16px;"></i>
+              Role-based access
+            </span>
+            <span class="landing-meta-item">
+              <i data-lucide="check-circle-2" style="width:16px;height:16px;"></i>
+              Supplier &amp; purchase logs
+            </span>
+          </div>
+        </div>
+
+        <div class="landing-hero-visual" aria-hidden="true">
+          <div class="landing-preview-card">
+            <div class="landing-preview-header">
+              <div class="landing-preview-title">
+                <i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i>
+                <span>Live Inventory Snapshot</span>
+              </div>
+              <span class="landing-preview-pill">Active</span>
+            </div>
+            <div class="landing-preview-stats">
+              <div class="landing-preview-stat">
+                <span class="landing-preview-label">Stock Health</span>
+                <span class="landing-preview-value landing-text-blue">Real-Time</span>
+                <span class="landing-preview-sub">Automated tracking</span>
+              </div>
+              <div class="landing-preview-stat">
+                <span class="landing-preview-label">Expiry Alerts</span>
+                <span class="landing-preview-value landing-text-warning">30-Day</span>
+                <span class="landing-preview-sub">Proactive warnings</span>
+              </div>
+              <div class="landing-preview-stat">
+                <span class="landing-preview-label">Low Stock</span>
+                <span class="landing-preview-value landing-text-danger">Instant</span>
+                <span class="landing-preview-sub">Threshold monitoring</span>
+              </div>
+              <div class="landing-preview-stat">
+                <span class="landing-preview-label">Procurement</span>
+                <span class="landing-preview-value landing-text-success">Centralized</span>
+                <span class="landing-preview-sub">Suppliers &amp; orders</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="landing-section" id="features">
+      <div class="landing-container">
+        <div class="landing-section-header">
+          <h2 class="landing-section-title">Everything You Need to Manage Stock</h2>
+          <p class="landing-section-subtitle">
+            Built for hospitals, pharmacies, and clinics to reduce wastage and avoid unexpected medicine shortages.
+          </p>
+        </div>
+
+        <div class="landing-features-grid">
+          <article class="landing-feature-card">
+            <div class="landing-feature-icon landing-icon-blue">
+              <i data-lucide="pill" style="width:22px;height:22px;"></i>
+            </div>
+            <h3 class="landing-feature-title">Medicine Inventory</h3>
+            <p class="landing-feature-desc">
+              Organize medicines with category filtering, search, sorting, batch details, storage locations, and minimum stock limits.
+            </p>
+          </article>
+
+          <article class="landing-feature-card">
+            <div class="landing-feature-icon landing-icon-warning">
+              <i data-lucide="calendar-clock" style="width:22px;height:22px;"></i>
+            </div>
+            <h3 class="landing-feature-title">Expiry Alerts</h3>
+            <p class="landing-feature-desc">
+              Automatically flag expired items and medicines expiring within 30 days to minimize wastage and protect patient safety.
+            </p>
+          </article>
+
+          <article class="landing-feature-card">
+            <div class="landing-feature-icon landing-icon-danger">
+              <i data-lucide="alert-triangle" style="width:22px;height:22px;"></i>
+            </div>
+            <h3 class="landing-feature-title">Low Stock Alerts</h3>
+            <p class="landing-feature-desc">
+              Monitor quantities against configured reorder thresholds and spot depleted or low-stock medicines before they run out.
+            </p>
+          </article>
+
+          <article class="landing-feature-card">
+            <div class="landing-feature-icon landing-icon-blue">
+              <i data-lucide="truck" style="width:22px;height:22px;"></i>
+            </div>
+            <h3 class="landing-feature-title">Supplier Management</h3>
+            <p class="landing-feature-desc">
+              Keep supplier contacts, ratings, addresses, and linked medicines structured in one searchable directory.
+            </p>
+          </article>
+
+          <article class="landing-feature-card">
+            <div class="landing-feature-icon landing-icon-success">
+              <i data-lucide="shopping-cart" style="width:22px;height:22px;"></i>
+            </div>
+            <h3 class="landing-feature-title">Purchase Tracking</h3>
+            <p class="landing-feature-desc">
+              Record procurement orders with supplier details, quantities, unit costs, totals, and status tracking.
+            </p>
+          </article>
+
+          <article class="landing-feature-card">
+            <div class="landing-feature-icon landing-icon-blue">
+              <i data-lucide="bar-chart-3" style="width:22px;height:22px;"></i>
+            </div>
+            <h3 class="landing-feature-title">Analytics</h3>
+            <p class="landing-feature-desc">
+              Review real-time inventory value, stock distribution, expiry trends, and actionable reports from the dashboard.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="landing-section landing-about-section" id="about">
+      <div class="landing-container landing-about-card">
+        <div class="landing-about-content">
+          <h2 class="landing-section-title">About MediVault</h2>
+          <p class="landing-about-text">
+            MediVault helps healthcare facilities move away from error-prone manual logs by uniting medicine stock tracking, automated alerts, supplier records, and purchase history in a single web platform powered by Flask and MongoDB.
+          </p>
+        </div>
+        <div class="landing-about-action">
+          <a href="{{ url_for('login') }}" class="btn btn-primary landing-btn-lg">
+            <span>Sign in to Dashboard</span>
+            <i data-lucide="arrow-right" style="width:18px;height:18px;"></i>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="landing-footer">
+    <div class="landing-container landing-footer-inner">
+      <div class="landing-brand">
+        <span class="landing-brand-icon landing-brand-icon-sm">
+          <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
+        </span>
+        <span class="landing-footer-brand-text">MediVault</span>
+      </div>
+      <p class="landing-footer-copy">&copy; 2026 MediVault. Intelligent Medicine Inventory Management System.</p>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>
