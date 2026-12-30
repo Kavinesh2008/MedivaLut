@@ -18,7 +18,19 @@
         <span class="landing-brand-text">MediVault</span>
       </a>
 
-      <nav class="landing-nav-links" aria-label="Primary navigation">
+      <button
+        type="button"
+        class="landing-nav-toggle"
+        id="landingNavToggle"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="landingNavMenu"
+      >
+        <i data-lucide="menu" class="landing-icon-menu" style="width:22px;height:22px;"></i>
+        <i data-lucide="x" class="landing-icon-close" style="width:22px;height:22px;"></i>
+      </button>
+
+      <nav class="landing-nav-links" id="landingNavMenu" aria-label="Primary navigation">
         <a href="#features" class="landing-nav-link">Features</a>
         <a href="#about" class="landing-nav-link">About</a>
         <a href="{{ url_for('login') }}" class="btn btn-primary landing-nav-cta">
@@ -214,6 +226,46 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>
     lucide.createIcons();
+
+    (function () {
+      const toggle = document.getElementById('landingNavToggle');
+      const menu = document.getElementById('landingNavMenu');
+      if (!toggle || !menu) return;
+
+      const setMenuOpen = (isOpen) => {
+        menu.classList.toggle('is-open', isOpen);
+        toggle.classList.toggle('is-open', isOpen);
+        toggle.setAttribute('aria-expanded', String(isOpen));
+      };
+
+      toggle.addEventListener('click', () => {
+        setMenuOpen(!menu.classList.contains('is-open'));
+      });
+
+      menu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setMenuOpen(false));
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!menu.classList.contains('is-open')) return;
+        if (!menu.contains(event.target) && !toggle.contains(event.target)) {
+          setMenuOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && menu.classList.contains('is-open')) {
+          setMenuOpen(false);
+          toggle.focus();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 600 && menu.classList.contains('is-open')) {
+          setMenuOpen(false);
+        }
+      });
+    })();
   </script>
 </body>
 </html>
